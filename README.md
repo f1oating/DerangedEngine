@@ -1,10 +1,10 @@
-# **Derranged RHI**
+# **DerangedEngine**
 
 ![Preview](.github/images/preview.png)
 
 ### Brief description: 
 
-> **Derranged-RHI** is rendering hardware interface created to make
+> **DerangedEngine** is rendering hardware interface created to make
 > friends from Vulkan and DX12. But the most improtant is that it is
 > completely AI free. Each character were written by my hand, and all
 > info were recieved by human written articles (I hope so, I tried to filter them).
