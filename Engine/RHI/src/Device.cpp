@@ -5,12 +5,12 @@
 #include "../include/RHI/Device.h"
 
 #include "Backend/Vulkan/VulkanDevice.h"
-#ifdef WIN32
+#ifdef _WIN32
     #include "Backend/DX12/DX12Device.h"
 #endif
 
 Device* Device::Create(DeviceDesc desc) {
-#ifdef WIN32
+#ifdef _WIN32
     switch (desc.Backend) {
         case RenderingBackend::Dx12:
             return new dx::DX12Device(desc);

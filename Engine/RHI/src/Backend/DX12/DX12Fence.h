@@ -5,7 +5,7 @@
 #ifndef DERANGED_RHI_DX12FENCE_H
 #define DERANGED_RHI_DX12FENCE_H
 
-#include "Fence.h"
+#include "RHI/Fence.h"
 #include "d3d12.h"
 #include "ReleaseManager.h"
 

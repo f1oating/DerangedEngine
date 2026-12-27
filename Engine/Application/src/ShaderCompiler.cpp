@@ -34,7 +34,7 @@ std::vector<uint8_t> ShaderCompiler::CompileShader(const char* path) {
     };
 
     slang::PreprocessorMacroDesc macros[] = {
-        #ifndef WIN32
+        #ifndef _WIN32
         { "VULKAN", "1" },
         #endif
         { "TEST", "1" },

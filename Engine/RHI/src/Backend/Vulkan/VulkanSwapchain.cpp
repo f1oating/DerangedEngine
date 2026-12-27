@@ -105,7 +105,7 @@ void VulkanSwapchain::AcquireImage() {
 }
 
 void VulkanSwapchain::CreateSurface() {
-#ifdef WIN32
+#ifdef _WIN32
     VkWin32SurfaceCreateInfoKHR createInfo = {
         .sType = VK_STRUCTURE_TYPE_WIN32_SURFACE_CREATE_INFO_KHR,
         .hinstance = static_cast<HINSTANCE>(m_Desc.Window.Instance),

@@ -8,7 +8,7 @@
 #include "RHI/Resource.h"
 
 struct WindowInfo {
-#ifdef WIN32
+#ifdef _WIN32
     void* Window;
     void* Instance;
 #else

@@ -5,7 +5,7 @@
 #ifndef DERANGED_RHI_DX12COMMANDQUEUE_H
 #define DERANGED_RHI_DX12COMMANDQUEUE_H
 
-#include "CommandQueue.h"
+#include "RHI/CommandQueue.h"
 #include <d3d12.h>
 #include "Backend/DX12/Internal/DX12CommandAllocatorPool.h"
 #include "Backend/DX12/DX12Fence.h"

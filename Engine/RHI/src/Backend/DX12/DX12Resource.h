@@ -5,7 +5,7 @@
 #ifndef DERANGED_RHI_DX12RESOURCE_H
 #define DERANGED_RHI_DX12RESOURCE_H
 
-#include "Resource.h"
+#include "RHI/Resource.h"
 #include <d3d12.h>
 #include "ReleaseManager.h"
 #include "Backend/DX12/Internal/DX12DescriptorHeap.h"

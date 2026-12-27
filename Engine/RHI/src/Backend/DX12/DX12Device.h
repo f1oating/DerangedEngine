@@ -5,7 +5,7 @@
 #ifndef DERANGED_RHI_DX12DEVICE_H
 #define DERANGED_RHI_DX12DEVICE_H
 
-#include "Device.h"
+#include "RHI/Device.h"
 #include <dxgi1_3.h>
 #include <d3d12.h>
 #include "Backend/DX12/DX12CommandQueue.h"

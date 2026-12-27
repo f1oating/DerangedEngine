@@ -6,7 +6,7 @@
 #include "Application/ShaderCompiler.h"
 #include "Application/ThirdParty/stb_image.h"
 
-#ifdef WIN32
+#ifdef _WIN32
 #define GLFW_EXPOSE_NATIVE_WIN32
 #include <GLFW/glfw3native.h>
 #else
@@ -26,7 +26,7 @@ Application::Application() {
     DeviceDesc deviceDesc{};
 
     WindowInfo windowInfo{};
-#ifdef WIN32
+#ifdef _WIN32
     windowInfo.Window = glfwGetWin32Window(m_Window);
     windowInfo.Instance = GetModuleHandle(nullptr);
 #else

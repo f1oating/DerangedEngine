@@ -5,7 +5,7 @@
 #ifndef DERANGED_RHI_DX12PIPELINE_H
 #define DERANGED_RHI_DX12PIPELINE_H
 
-#include "Pipeline.h"
+#include "RHI/Pipeline.h"
 #include <d3d12.h>
 #include "ReleaseManager.h"
 #include <string>

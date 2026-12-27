@@ -12,36 +12,12 @@ if(WIN32)
     )
 endif()
 
-include(FetchContent)
-
 find_package(Vulkan REQUIRED)
 
 if(WIN32)
-    FetchContent_Declare(
-        agility
-        URL https://www.nuget.org/api/v2/package/Microsoft.Direct3D.D3D12/1.619.5
-        SOURCE_DIR ${CMAKE_BINARY_DIR}/agility
-    )
-    FetchContent_Declare(
-        dxc
-        URL https://github.com/microsoft/DirectXShaderCompiler/releases/download/v1.9.2607/dxc_2026_07_29.zip
-        SOURCE_DIR ${CMAKE_BINARY_DIR}/dxc
-    )
-    FetchContent_MakeAvailable(agility dxc)
-
-    add_library(agility INTERFACE)
-    target_include_directories(agility
-        INTERFACE
-            ${CMAKE_BINARY_DIR}/agility/build/native/include
-    )
-
-    add_library(dxc SHARED IMPORTED)
-    target_include_directories(dxc INTERFACE ${CMAKE_BINARY_DIR}/dxc/inc)
-    set_target_properties(dxc PROPERTIES
-        IMPORTED_IMPLIB ${CMAKE_BINARY_DIR}/dxc/lib/x64/dxcompiler.lib
-        IMPORTED_LOCATION ${CMAKE_BINARY_DIR}/dxc/bin/x64/dxcompiler.dll
-    )
-endif()
+    add_subdirectory(thirdparty/agility)
+    add_subdirectory(thirdparty/dxc)
+ENDIF()
 
 add_subdirectory(thirdparty/spdlog)
 add_subdirectory(thirdparty/spirv-reflect)
@@ -69,13 +45,3 @@ target_link_libraries(RHI
         $<$<PLATFORM_ID:Windows>:d3dcompiler>
         $<$<PLATFORM_ID:Windows>:dxc>
 )
-
-if(WIN32)
-    add_custom_command(TARGET RHI POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/agility/build/native/bin/x64/D3D12Core.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/agility/build/native/bin/x64/d3d12SDKLayers.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/D3D12
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/dxc/bin/x64/dxcompiler.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different ${CMAKE_BINARY_DIR}/dxc/bin/x64/dxil.dll ${CMAKE_RUNTIME_OUTPUT_DIRECTORY}
-    )
-endif()

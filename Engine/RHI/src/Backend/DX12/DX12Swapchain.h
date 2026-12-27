@@ -5,7 +5,7 @@
 #ifndef DERANGED_RHI_DX12SWAPCHAIN_H
 #define DERANGED_RHI_DX12SWAPCHAIN_H
 
-#include "Swapchain.h"
+#include "RHI/Swapchain.h"
 #include <dxgi1_4.h>
 #include "Backend/DX12/DX12Fence.h"
 #include "Backend/DX12/DX12Resource.h"
