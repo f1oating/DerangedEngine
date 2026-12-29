@@ -54,16 +54,14 @@ Output main(PatchConstants cs, OutputPatch<Input, 4> patch, float2 bary : SV_Dom
     float4 position = (p1 - p0) * bary.y + p0;
 
     float height = HeightMap.SampleLevel(Sampler, texCoord, 0).y * 64.0f - 16.0f;
-    float4 uVec = p01 - p00;
-    float4 vVec = p10 - p00;
-    float3 normal = normalize(cross(vVec.xyz, uVec.xyz));
+    position.y = height;
 
-    position += float4(normal * height, 0.0);
+    float3 normal = float3(0.0, 1.0, 0.0);
 
     Output output;
     output.Position = mul(worldViewProjection, position);
     output.WorldPosition = mul(TransformBuffer.World, position).xyz;
-    output.UV = texCoord;
+    output.UV = bary;
     output.Normal = mul(TransformBuffer.TransInvWorld, float4(normal, 1.0)).xyz;
 
     return output;

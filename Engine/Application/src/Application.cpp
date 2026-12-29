@@ -95,7 +95,7 @@ void Application::Run() {
 
 void Application::CreateGLFWWindow() {
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    m_Window = glfwCreateWindow(800, 600, "RHI", nullptr, nullptr);
+    m_Window = glfwCreateWindow(800, 600, "DerangedEngine", nullptr, nullptr);
 }
 
 void Application::CreateSkybox() {

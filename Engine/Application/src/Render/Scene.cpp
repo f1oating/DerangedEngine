@@ -278,8 +278,8 @@ void Terrain::GenerateFromHeightMap(const char* path) {
     std::vector<VertexPositionTexture> vertices;
 
     uint32_t rez = 20;
-    for (int i = 0; i < rez; i++) {
-        for (int j = 0; j < rez; j++) {
+    for (int i = 0; i < rez - 1; i++) {
+        for (int j = 0; j < rez - 1; j++) {
             VertexPositionTexture vert{};
             vert.Position.x = -width / 2.0f + width * i / (float)rez;
             vert.Position.y = 0.0f;
