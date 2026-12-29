@@ -54,9 +54,22 @@ Output main(PatchConstants cs, OutputPatch<Input, 4> patch, float2 bary : SV_Dom
     float4 position = (p1 - p0) * bary.y + p0;
 
     float height = HeightMap.SampleLevel(Sampler, texCoord, 0).y * 64.0f - 16.0f;
+    uint2 dim;
+    HeightMap.GetDimensions(dim.x, dim.y);
+    uint2 pixelCoords = uint2(float2(dim) * texCoord);
+
+    float hl = 256 * HeightMap[pixelCoords + uint2(-1, 0)].y;
+    float hr = 256 * HeightMap[pixelCoords + uint2(1, 0)].y;
+    float hd = 256 * HeightMap[pixelCoords + uint2(0, -1)].y;
+    float hu = 256 * HeightMap[pixelCoords + uint2(0, 1)].y;
+
     position.y = height;
 
-    float3 normal = float3(0.0, 1.0, 0.0);
+    float3 normal;
+    normal.x = hl - hr;
+    normal.y = 2.0;
+    normal.z = hd - hu;
+    normal = normalize(normal);
 
     Output output;
     output.Position = mul(worldViewProjection, position);
