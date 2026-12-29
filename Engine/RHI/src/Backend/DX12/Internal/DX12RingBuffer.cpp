@@ -32,7 +32,7 @@ DX12RingBuffer::~DX12RingBuffer() {
 uint64_t DX12RingBuffer::Allocate(uint64_t size) {
     uint64_t alignedSize = AlignUp(size, 256);
 
-    if (m_Head + alignedSize > 512 * 512 * 4) {
+    if (m_Head + alignedSize > m_Size) {
         m_Head = 0;
     }
 
