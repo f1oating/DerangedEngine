@@ -1,26 +1,19 @@
-import "Structures.slang";
-
 struct Input {
     float3 Position : POSITION;
     float2 UV : TEXCOORD;
-    float3 Normal : NORMAL;
 };
 
 struct Output {
     float4 Position : SV_Position;
-    float3 Normal : NORMAL;
-}
-
-[vk::binding(0, 0)]
-ConstantBuffer<Transform> TransformBuffer : register(b0);
+    float2 UV : TEXCOORD;
+};
 
 [shader("vertex")]
 Output main(Input input) {
-    float4x4 worldView = mul(TransformBuffer.View, TransformBuffer.World);
-
     Output output;
-    output.Position = mul(worldView, float4(input.Position, 1.0));
-    output.Normal = mul(TransformBuffer.TransInvWorld, float4(input.Normal, 1.0)).xyz;
+
+    output.Position = float4(input.Position, 1.0);
+    output.UV = input.UV;
 
     return output;
 }

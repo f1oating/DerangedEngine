@@ -339,6 +339,8 @@ inline VkPrimitiveTopology ToVkPrimitiveTopology(Topology topology) {
             return VK_PRIMITIVE_TOPOLOGY_LINE_LIST;
         case Topology::TriangleList:
             return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        case Topology::PatchList:
+            return VK_PRIMITIVE_TOPOLOGY_PATCH_LIST;
         default:
             return VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
     }

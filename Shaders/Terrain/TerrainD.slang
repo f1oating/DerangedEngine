@@ -1,0 +1,62 @@
+import "Structures.slang";
+
+struct Input {
+    float4 Position : SV_Position;
+    float2 UV : TEXCOORD;
+};
+
+struct Output {
+   float4 Position : SV_Position;
+   float3 WorldPosition : POSITION;
+   float2 UV : TEXCOORD;
+   float3 Normal : NORMAL;
+}
+
+[vk::binding(0, 0)]
+ConstantBuffer<Transform> TransformBuffer : register(b0);
+
+[vk::binding(1, 0)]
+Texture2D<float4> HeightMap : register(t0);
+
+[vk::binding(5, 0)]
+SamplerState Sampler : register(s1);
+
+[shader("domain")]
+[domain("quad")]
+Output main(OutputPatch<Input, 4> patch, float2 bary : SV_DomainLocation) {
+    float4x4 worldView = mul(TransformBuffer.View, TransformBuffer.World);
+    float4x4 worldViewProjection = mul(TransformBuffer.Projection, worldView);
+
+    float2 t00 = patch[0].UV;
+    float2 t01 = patch[1].UV;
+    float2 t10 = patch[2].UV;
+    float2 t11 = patch[3].UV;
+
+    float2 t0 = (t01 - t00) * bary.x + t00;
+    float2 t1 = (t11 - t10) * bary.x + t10;
+    float2 texCoord = (t1 - t0) * bary.y + t0;
+
+    float4 p00 = patch[0].Position;
+    float4 p01 = patch[1].Position;
+    float4 p10 = patch[2].Position;
+    float4 p11 = patch[3].Position;
+
+    float4 p0 = (p01 - p00) * bary.x + p00;
+    float4 p1 = (p11 - p10) * bary.x + p10;
+    float4 position = (p1 - p0) * bary.y + p0;
+
+    float height = HeightMap.SampleLevel(Sampler, texCoord, 0).y * 64.0f - 16.0f;
+    float4 uVec = p01 - p00;
+    float4 vVec = p10 - p00;
+    float3 normal = normalize(cross(vVec.xyz, uVec.xyz));
+
+    position += float4(normal * height, 0.0);
+
+    Output output;
+    output.Position = mul(worldViewProjection, position);
+    output.WorldPosition = mul(TransformBuffer.World, position).xyz;
+    output.UV = texCoord;
+    output.Normal = mul(TransformBuffer.TransInvWorld, float4(normal, 1.0)).xyz;
+
+    return output;
+}

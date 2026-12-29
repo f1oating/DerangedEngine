@@ -92,7 +92,7 @@ void RenderSystem::Update(double elapsed, double delta) {
         //m_MeshRenderer->RenderDebugTBN(m_Models, m_Camera);
         //m_MeshRenderer->RenderDebugNormalMap(m_Models, m_Camera);
         m_TerrainRenderer->RenderColor(m_Terrain, shadowMap, m_Camera, elapsed);
-        //m_TerrainRenderer->RenderDebugNormals(m_Terrain, m_Camera);
+        m_TerrainRenderer->RenderDebugNormals(m_Terrain, m_Camera);
         m_SkyboxRenderer->RenderColor(m_Skybox, m_Camera);
     });
 

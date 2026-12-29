@@ -356,7 +356,7 @@ inline VkAccessFlags ToVkAccess(uint32_t flags) {
 }
 
 inline VkPipelineStageFlags ToVkStage(uint32_t flags) {
-    VkPipelineStageFlags vkFlags = VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
+    VkPipelineStageFlags vkFlags = 0;
 
     if (flags & PIPELINE_STAGE_NONE) {
         vkFlags |= VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
@@ -390,6 +390,9 @@ inline VkPipelineStageFlags ToVkStage(uint32_t flags) {
     }
     if (flags & PIPELINE_STAGE_ALL_COMMANDS) {
         vkFlags |= VK_PIPELINE_STAGE_ALL_COMMANDS_BIT;
+    }
+    if (!flags) {
+        vkFlags |= VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT;
     }
 
     return vkFlags;

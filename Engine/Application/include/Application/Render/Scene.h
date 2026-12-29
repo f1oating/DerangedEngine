@@ -83,6 +83,7 @@ public:
 
     Mesh GetMesh() { return m_Mesh; }
     Texture* GetTexture() { return m_Texture; }
+    Texture* GetHeightMap() { return m_HeightMap; }
 
     glm::mat4 GetWorldMatrix();
 
@@ -95,6 +96,7 @@ private:
 
     Mesh m_Mesh{};
     Texture* m_Texture = nullptr;
+    Texture* m_HeightMap = nullptr;
 
     glm::vec3 m_Position = { 0.0f, 0.0f, 0.0f };
     glm::vec3 m_Scale = { 1.0f, 1.0f, 1.0f };

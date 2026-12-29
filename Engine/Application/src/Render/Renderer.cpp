@@ -454,7 +454,6 @@ void TerrainRenderer::RenderColor(Terrain* terrain, Texture* shadowMap, Camera* 
     Mesh mesh = terrain->GetMesh();
 
     m_Queue->SetVertexBuffer(mesh.Vertex);
-    m_Queue->SetIndexBuffer(mesh.Index);
 
     Transform transform{};
     transform.World = terrain->GetWorldMatrix();
@@ -478,6 +477,7 @@ void TerrainRenderer::RenderColor(Terrain* terrain, Texture* shadowMap, Camera* 
     m_TerrainSR->Set("TransformBuffer", m_TransformCBuffer);
     m_TerrainSR->Set("LightBuffer", m_LightCBuffer);
 
+    m_TerrainSR->Set("HeightMap", terrain->GetHeightMap()->GetSRV());
     m_TerrainSR->Set("ShadowMap", shadowMap->GetSRV());
     m_TerrainSR->Set("Diffuse", terrain->GetTexture()->GetSRV());
     m_TerrainSR->Set("ShadowMapSampler", m_ShadowMapSampler);
@@ -485,7 +485,7 @@ void TerrainRenderer::RenderColor(Terrain* terrain, Texture* shadowMap, Camera* 
 
     m_Queue->SetShaderResources(m_TerrainSR);
 
-    m_Queue->DrawIndexedInstanced(mesh.NumIndices);
+    m_Queue->DrawInstanced(4 * 20 * 20);
 }
 
 void TerrainRenderer::RenderDepth(Terrain* terrain, double elapsedTime) {
@@ -494,7 +494,6 @@ void TerrainRenderer::RenderDepth(Terrain* terrain, double elapsedTime) {
     Mesh mesh = terrain->GetMesh();
 
     m_Queue->SetVertexBuffer(mesh.Vertex);
-    m_Queue->SetIndexBuffer(mesh.Index);
 
     glm::vec3 lightPos = glm::vec3(cos(elapsedTime), 1.0f, sin(elapsedTime));
 
@@ -510,10 +509,12 @@ void TerrainRenderer::RenderDepth(Terrain* terrain, double elapsedTime) {
     memcpy(transformCBufferPtr, &transform, sizeof(Transform));
 
     m_TerrainDepthSR->Set("TransformBuffer", m_TransformCBuffer);
+    m_TerrainDepthSR->Set("HeightMap", terrain->GetHeightMap()->GetSRV());
+    m_TerrainDepthSR->Set("Sampler", m_Sampler);
 
     m_Queue->SetShaderResources(m_TerrainDepthSR);
 
-    m_Queue->DrawIndexedInstanced(mesh.NumIndices);
+    m_Queue->DrawInstanced(4 * 20 * 20);
 }
 
 void TerrainRenderer::RenderDebugNormals(Terrain* terrain, Camera* camera) {
@@ -522,7 +523,6 @@ void TerrainRenderer::RenderDebugNormals(Terrain* terrain, Camera* camera) {
     Mesh mesh = terrain->GetMesh();
 
     m_Queue->SetVertexBuffer(mesh.Vertex);
-    m_Queue->SetIndexBuffer(mesh.Index);
 
     Transform transform{};
     transform.World = terrain->GetWorldMatrix();
@@ -534,10 +534,12 @@ void TerrainRenderer::RenderDebugNormals(Terrain* terrain, Camera* camera) {
     memcpy(transformCBufferPtr, &transform, sizeof(Transform));
 
     m_TerrainDebugNormalSR->Set("TransformBuffer", m_TransformCBuffer);
+    m_TerrainDebugNormalSR->Set("HeightMap", terrain->GetHeightMap()->GetSRV());
+    m_TerrainDebugNormalSR->Set("Sampler", m_Sampler);
 
     m_Queue->SetShaderResources(m_TerrainDebugNormalSR);
 
-    m_Queue->DrawIndexedInstanced(mesh.NumIndices);
+    m_Queue->DrawInstanced(4 * 20 * 20);
 }
 
 void TerrainRenderer::CreateCBuffers() {
@@ -575,6 +577,16 @@ void TerrainRenderer::CreatePipelines() {
             .Data = vertexSource.data(),
             .Size = vertexSource.size()
         };
+        auto hullSource = ShaderCompiler::CompileShader("Terrain/TerrainH.slang");
+        Shader hullShader{
+            .Data = hullSource.data(),
+            .Size = hullSource.size()
+        };
+        auto domainSource = ShaderCompiler::CompileShader("Terrain/TerrainD.slang");
+        Shader domainShader{
+            .Data = domainSource.data(),
+            .Size = domainSource.size()
+        };
 
         ResourceLayoutDesc resourceLayout = {
             .Resources = {}
@@ -584,7 +596,6 @@ void TerrainRenderer::CreatePipelines() {
             {
                 { "POSITION", ValueType::Float3 },
                 { "TEXCOORD", ValueType::Float2 },
-                { "NORMAL", ValueType::Float3 }
             }
         };
 
@@ -604,6 +615,8 @@ void TerrainRenderer::CreatePipelines() {
 
         GraphicsPipelineDesc pipelineDesc = {
             .VertexShader = vertexShader,
+            .HullShader = hullShader,
+            .DomainShader = domainShader,
             .ResourceLayout = resourceLayout,
             .VertexInput = inputDesc,
             .Rasterization = rasterizationDesc,
@@ -611,7 +624,7 @@ void TerrainRenderer::CreatePipelines() {
             .Blend = blendDesc,
             .ColorFormats = {},
             .DepthStencilFormat = TextureFormat::D32_FLOAT,
-            .PrimitiveTopology = Topology::TriangleList
+            .PrimitiveTopology = Topology::PatchList
         };
 
         m_TerrainDepthPS = m_Device->CreateGraphicsPipelineState(pipelineDesc);
@@ -622,6 +635,16 @@ void TerrainRenderer::CreatePipelines() {
         Shader vertexShader{
             .Data = vertexSource.data(),
             .Size = vertexSource.size()
+        };
+        auto hullSource = ShaderCompiler::CompileShader("Terrain/TerrainH.slang");
+        Shader hullShader{
+            .Data = hullSource.data(),
+            .Size = hullSource.size()
+        };
+        auto domainSource = ShaderCompiler::CompileShader("Terrain/TerrainD.slang");
+        Shader domainShader{
+            .Data = domainSource.data(),
+            .Size = domainSource.size()
         };
         auto fragmentSource = ShaderCompiler::CompileShader("Terrain/TerrainF.slang");
         Shader fragmentShader{
@@ -636,8 +659,7 @@ void TerrainRenderer::CreatePipelines() {
         VertexInputDesc inputDesc = {
             {
                 { "POSITION", ValueType::Float3 },
-                { "TEXCOORD", ValueType::Float2 },
-                { "NORMAL", ValueType::Float3 }
+                { "TEXCOORD", ValueType::Float2 }
             }
         };
 
@@ -653,6 +675,8 @@ void TerrainRenderer::CreatePipelines() {
 
         GraphicsPipelineDesc pipelineDesc = {
             .VertexShader = vertexShader,
+            .HullShader = hullShader,
+            .DomainShader = domainShader,
             .FragmentShader = fragmentShader,
             .ResourceLayout = resourceLayout,
             .VertexInput = inputDesc,
@@ -660,7 +684,7 @@ void TerrainRenderer::CreatePipelines() {
             .Blend = blendDesc,
             .ColorFormats = { TextureFormat::R16G16B16A16_FLOAT },
             .DepthStencilFormat = TextureFormat::D32_FLOAT,
-            .PrimitiveTopology = Topology::TriangleList
+            .PrimitiveTopology = Topology::PatchList
         };
 
         m_TerrainPS = m_Device->CreateGraphicsPipelineState(pipelineDesc);
@@ -671,6 +695,16 @@ void TerrainRenderer::CreatePipelines() {
         Shader vertexShader{
             .Data = vertexSource.data(),
             .Size = vertexSource.size()
+        };
+        auto hullSource = ShaderCompiler::CompileShader("Terrain/TerrainH.slang");
+        Shader hullShader{
+            .Data = hullSource.data(),
+            .Size = hullSource.size()
+        };
+        auto domainSource = ShaderCompiler::CompileShader("Terrain/TerrainD.slang");
+        Shader domainShader{
+            .Data = domainSource.data(),
+            .Size = domainSource.size()
         };
         auto geometrySource = ShaderCompiler::CompileShader("Terrain/DebugNormal/DebugNormalG.slang");
         Shader geometryShader{
@@ -690,8 +724,7 @@ void TerrainRenderer::CreatePipelines() {
         VertexInputDesc inputDesc = {
             {
                 { "POSITION", ValueType::Float3 },
-                { "TEXCOORD", ValueType::Float2 },
-                { "NORMAL", ValueType::Float3 }
+                { "TEXCOORD", ValueType::Float2 }
             }
         };
 
@@ -707,6 +740,8 @@ void TerrainRenderer::CreatePipelines() {
 
         GraphicsPipelineDesc pipelineDesc = {
             .VertexShader = vertexShader,
+            .HullShader = hullShader,
+            .DomainShader = domainShader,
             .GeometryShader = geometryShader,
             .FragmentShader = fragmentShader,
             .ResourceLayout = resourceLayout,
@@ -715,7 +750,7 @@ void TerrainRenderer::CreatePipelines() {
             .Blend = blendDesc,
             .ColorFormats = { TextureFormat::R16G16B16A16_FLOAT },
             .DepthStencilFormat = TextureFormat::D32_FLOAT,
-            .PrimitiveTopology = Topology::TriangleList
+            .PrimitiveTopology = Topology::PatchList
         };
 
         m_TerrainDebugNormalPS = m_Device->CreateGraphicsPipelineState(pipelineDesc);

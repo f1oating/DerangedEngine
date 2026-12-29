@@ -9,19 +9,19 @@ struct Input {
     float3 Normal : NORMAL;
 }
 
-[vk::binding(1, 0)]
-Texture2D<float> ShadowMap : register(t0);
-
 [vk::binding(2, 0)]
-Texture2D<float4> Diffuse : register(t1);
+Texture2D<float> ShadowMap : register(t1);
 
 [vk::binding(3, 0)]
-SamplerState ShadowMapSampler : register(s0);
+Texture2D<float4> Diffuse : register(t2);
 
 [vk::binding(4, 0)]
-SamplerState Sampler : register(s1);
+SamplerState ShadowMapSampler : register(s0);
 
 [vk::binding(5, 0)]
+SamplerState Sampler : register(s1);
+
+[vk::binding(6, 0)]
 ConstantBuffer<Light> LightBuffer : register(b1);
 
 float CalculateShadowFactor(float3 position, float3 normal) {

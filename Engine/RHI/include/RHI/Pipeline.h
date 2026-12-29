@@ -39,7 +39,8 @@ struct ResourceLayoutDesc {
 enum class Topology {
     PointList,
     LineList,
-    TriangleList
+    TriangleList,
+    PatchList
 };
 
 enum class ValueType {
@@ -180,6 +181,8 @@ struct ComputePipelineDesc {
 
 struct GraphicsPipelineDesc {
     Shader VertexShader;
+    Shader HullShader;
+    Shader DomainShader;
     Shader GeometryShader;
     Shader FragmentShader;
     ResourceLayoutDesc ResourceLayout;

@@ -65,6 +65,12 @@ VulkanPipelineState::VulkanPipelineState(const GraphicsPipelineDesc& desc, Vulka
     if (desc.VertexShader.Data) {
         ReflectShader(desc.VertexShader);
     }
+    if (desc.HullShader.Data) {
+        ReflectShader(desc.HullShader);
+    }
+    if (desc.DomainShader.Data) {
+        ReflectShader(desc.DomainShader);
+    }
     if (desc.GeometryShader.Data) {
         ReflectShader(desc.GeometryShader);
     }
@@ -186,6 +192,8 @@ void VulkanPipelineState::CreatePipelineLayout() {
 
 void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &desc) {
     VkShaderModule vertexShader = nullptr;
+    VkShaderModule hullShader = nullptr;
+    VkShaderModule domainShader = nullptr;
     VkShaderModule geometryShader = nullptr;
     VkShaderModule fragmentShader = nullptr;
     std::vector<VkPipelineShaderStageCreateInfo> shaderStages;
@@ -202,6 +210,40 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
             .stage = VK_SHADER_STAGE_VERTEX_BIT,
             .module = vertexShader,
+            .pName = "main"
+        };
+        shaderStages.push_back(shaderStageCreateInfo);
+    }
+
+    if (desc.HullShader.Data) {
+        VkShaderModuleCreateInfo shaderModuleCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+            .codeSize = desc.HullShader.Size,
+            .pCode = (uint32_t*)desc.HullShader.Data,
+        };
+        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &hullShader);
+
+        VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT,
+            .module = hullShader,
+            .pName = "main"
+        };
+        shaderStages.push_back(shaderStageCreateInfo);
+    }
+
+    if (desc.DomainShader.Data) {
+        VkShaderModuleCreateInfo shaderModuleCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_SHADER_MODULE_CREATE_INFO,
+            .codeSize = desc.DomainShader.Size,
+            .pCode = (uint32_t*)desc.DomainShader.Data,
+        };
+        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &domainShader);
+
+        VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
+            .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
+            .stage = VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT,
+            .module = domainShader,
             .pName = "main"
         };
         shaderStages.push_back(shaderStageCreateInfo);
@@ -317,7 +359,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
     };
 
     VkPipelineTessellationStateCreateInfo tessellationStateCreateInfo = {
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO,
+        .patchControlPoints = 4
     };
 
     VkStencilOpState frontState = {
@@ -409,6 +452,14 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
 
     if (vertexShader) {
         vkDestroyShaderModule(m_Device->GetVkDevice(), vertexShader, nullptr);
+    }
+
+    if (hullShader) {
+        vkDestroyShaderModule(m_Device->GetVkDevice(), hullShader, nullptr);
+    }
+
+    if (domainShader) {
+        vkDestroyShaderModule(m_Device->GetVkDevice(), domainShader, nullptr);
     }
 
     if (geometryShader) {

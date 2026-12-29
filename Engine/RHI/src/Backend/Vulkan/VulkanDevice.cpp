@@ -201,7 +201,8 @@ void VulkanDevice::CreateLogicalDevice() {
     };
 
     VkPhysicalDeviceFeatures deviceFeatures = {
-        .geometryShader = true
+        .geometryShader = true,
+        .tessellationShader = true
     };
 
     VkDeviceCreateInfo deviceInfo = {
