@@ -193,6 +193,7 @@ struct GraphicsPipelineDesc {
     std::vector<TextureFormat> ColorFormats;
     TextureFormat DepthStencilFormat = TextureFormat::Unknown;
     Topology PrimitiveTopology = Topology::TriangleList;
+    uint32_t PatchControlPoints = 0;
 };
 
 enum class PipelineType {

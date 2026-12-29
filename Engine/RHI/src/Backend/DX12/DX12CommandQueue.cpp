@@ -271,8 +271,13 @@ void DX12CommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
     ReleaseResource(new ReleaseResourceWrapper(new BufferReleaseResource(src)));
 }
 
-void DX12CommandQueue::CopyToTexture(Texture* dst, uint64_t size, void* data, TextureSubresourceLayers subresource) {
+void DX12CommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubresourceLayers subresource) {
     DX12Texture* dxDst = static_cast<DX12Texture*>(dst);
+
+    D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint = {};
+    D3D12_RESOURCE_DESC dstDesc = dxDst->GetDX12Resource()->GetDesc();
+    m_Device->GetDX12Device()->GetCopyableFootprints(&dstDesc, 0, 1,
+        0, &footprint, nullptr, nullptr, nullptr);
 
     ID3D12Resource* src = nullptr;
 
@@ -282,7 +287,7 @@ void DX12CommandQueue::CopyToTexture(Texture* dst, uint64_t size, void* data, Te
 
     D3D12_RESOURCE_DESC1 resourceDesc = {
         .Dimension = D3D12_RESOURCE_DIMENSION_BUFFER,
-        .Width =  size,
+        .Width =  footprint.Footprint.RowPitch * footprint.Footprint.Height,
         .Height = 1,
         .DepthOrArraySize = 1,
         .MipLevels = 1,
@@ -295,13 +300,12 @@ void DX12CommandQueue::CopyToTexture(Texture* dst, uint64_t size, void* data, Te
 
     void* mapped;
     src->Map(0, nullptr, &mapped);
-    memcpy(mapped, data, size);
+    for (uint32_t y = 0; y < dstDesc.Height; y++) {
+        uint8_t* pScan = (uint8_t*)mapped + y * footprint.Footprint.RowPitch;
+        memcpy(pScan, &((uint8_t*)data)[y * dstDesc.Width * GetFormatSize(dst->GetDesc().Format)],
+            GetFormatSize(dst->GetDesc().Format) * dstDesc.Width);
+    }
     src->Unmap(0, nullptr);
-
-    D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint = {};
-    D3D12_RESOURCE_DESC dstDesc = dxDst->GetDX12Resource()->GetDesc();
-    m_Device->GetDX12Device()->GetCopyableFootprints(&dstDesc, 0, 1,
-        0, &footprint, nullptr, nullptr, nullptr);
 
     D3D12_TEXTURE_COPY_LOCATION srcLocation = {
         .pResource = src,

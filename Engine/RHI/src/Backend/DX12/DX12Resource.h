@@ -455,8 +455,10 @@ inline uint32_t GetFormatSize(TextureFormat format) {
 
         case TextureFormat::R8_UNORM: return 1;
         case TextureFormat::R8G8_UNORM: return 2;
-        case TextureFormat::R8G8B8A8_UNORM: return 3;
+        case TextureFormat::R8G8B8A8_UNORM: return 4;
         case TextureFormat::B8G8R8A8_UNORM: return 4;
+        case TextureFormat::R8G8B8A8_SRGB: return 4;
+        case TextureFormat::B8G8R8A8_SRGB: return 4;
 
         case TextureFormat::R16_UNORM: return 2;
         case TextureFormat::R16G16_UNORM: return 4;

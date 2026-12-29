@@ -125,7 +125,7 @@ void Application::CreateSkybox() {
         int width, height, channels;
         unsigned char* loadedData = stbi_load(sides[i], &width, &height, &channels, STBI_rgb_alpha);
 
-        m_Queue->CopyToTexture(m_Skybox, width * height * 4, loadedData, { (uint32_t)i, 1 });
+        m_Queue->CopyToTexture(m_Skybox, loadedData, { (uint32_t)i, 1 });
 
         stbi_image_free(loadedData);
     }

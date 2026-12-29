@@ -12,6 +12,11 @@ struct Output {
    float3 Normal : NORMAL;
 }
 
+struct PatchConstants {
+    float TessLevelOuter[4] : SV_TessFactor;
+    float TessLevelInner[2] : SV_InsideTessFactor;
+};
+
 [vk::binding(0, 0)]
 ConstantBuffer<Transform> TransformBuffer : register(b0);
 
@@ -23,7 +28,10 @@ SamplerState Sampler : register(s1);
 
 [shader("domain")]
 [domain("quad")]
-Output main(OutputPatch<Input, 4> patch, float2 bary : SV_DomainLocation) {
+[partitioning("fractional_odd")]
+[outputtopology("triangle_cw")]
+[outputcontrolpoints(4)]
+Output main(PatchConstants cs, OutputPatch<Input, 4> patch, float2 bary : SV_DomainLocation) {
     float4x4 worldView = mul(TransformBuffer.View, TransformBuffer.World);
     float4x4 worldViewProjection = mul(TransformBuffer.Projection, worldView);
 

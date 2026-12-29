@@ -624,7 +624,8 @@ void TerrainRenderer::CreatePipelines() {
             .Blend = blendDesc,
             .ColorFormats = {},
             .DepthStencilFormat = TextureFormat::D32_FLOAT,
-            .PrimitiveTopology = Topology::PatchList
+            .PrimitiveTopology = Topology::PatchList,
+            .PatchControlPoints = 4
         };
 
         m_TerrainDepthPS = m_Device->CreateGraphicsPipelineState(pipelineDesc);
@@ -684,7 +685,8 @@ void TerrainRenderer::CreatePipelines() {
             .Blend = blendDesc,
             .ColorFormats = { TextureFormat::R16G16B16A16_FLOAT },
             .DepthStencilFormat = TextureFormat::D32_FLOAT,
-            .PrimitiveTopology = Topology::PatchList
+            .PrimitiveTopology = Topology::PatchList,
+            .PatchControlPoints = 4
         };
 
         m_TerrainPS = m_Device->CreateGraphicsPipelineState(pipelineDesc);
@@ -750,7 +752,8 @@ void TerrainRenderer::CreatePipelines() {
             .Blend = blendDesc,
             .ColorFormats = { TextureFormat::R16G16B16A16_FLOAT },
             .DepthStencilFormat = TextureFormat::D32_FLOAT,
-            .PrimitiveTopology = Topology::PatchList
+            .PrimitiveTopology = Topology::PatchList,
+            .PatchControlPoints = 4
         };
 
         m_TerrainDebugNormalPS = m_Device->CreateGraphicsPipelineState(pipelineDesc);

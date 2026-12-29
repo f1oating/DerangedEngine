@@ -55,7 +55,7 @@ public:
         std::vector<BufferBarrier> bufBarriers, std::vector<TextureBarrier> texBarriers) override;
 
     void CopyToBuffer(Buffer* dst, uint64_t size, void* data) override;
-    void CopyToTexture(Texture* dst, uint64_t size, void* data, TextureSubresourceLayers subresource) override;
+    void CopyToTexture(Texture* dst, void* data, TextureSubresourceLayers subresource) override;
     void CopyToTexture(Texture* dst, Texture* src, TextureSubresourceLayers subresource) override;
 
     void Flush() override;

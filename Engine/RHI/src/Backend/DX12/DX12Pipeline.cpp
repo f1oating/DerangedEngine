@@ -54,6 +54,12 @@ DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Devic
     if (desc.VertexShader.Data) {
         ReflectShader(desc.VertexShader);
     }
+    if (desc.HullShader.Data) {
+        ReflectShader(desc.HullShader);
+    }
+    if (desc.DomainShader.Data) {
+        ReflectShader(desc.DomainShader);
+    }
     if (desc.GeometryShader.Data) {
         ReflectShader(desc.GeometryShader);
     }
@@ -65,7 +71,7 @@ DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Devic
     CreateGraphicsPipeline(desc);
 
     m_Type = PipelineType::Graphics;
-    m_Topology = ToD3D12PrimitiveTopology(desc.PrimitiveTopology);
+    m_Topology = ToD3D12PrimitiveTopology(desc.PrimitiveTopology, desc.PatchControlPoints);
 }
 
 DX12PipelineState::DX12PipelineState(const ComputePipelineDesc& desc, DX12Device* device) {
@@ -302,6 +308,8 @@ void DX12PipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
         .pRootSignature = m_RootSignature,
         .VS = { desc.VertexShader.Data, desc.VertexShader.Size },
         .PS = { desc.FragmentShader.Data, desc.FragmentShader.Size },
+        .DS = { desc.DomainShader.Data, desc.DomainShader.Size },
+        .HS = { desc.HullShader.Data, desc.HullShader.Size },
         .GS = { desc.GeometryShader.Data, desc.GeometryShader.Size },
         .BlendState = blendDesc,
         .SampleMask = 0xffffffff,

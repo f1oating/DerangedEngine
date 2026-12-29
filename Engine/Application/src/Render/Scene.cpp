@@ -71,7 +71,7 @@ void Model::LoadModel(const char* path) {
             m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
             {}, { { material.Diffuse, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
 
-            m_Queue->CopyToTexture(material.Diffuse, width * height * 4, loadedData, { 0, 1 });
+            m_Queue->CopyToTexture(material.Diffuse, loadedData, { 0, 1 });
 
             stbi_image_free(loadedData);
 
@@ -98,7 +98,7 @@ void Model::LoadModel(const char* path) {
             m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
             {}, { { material.Normal, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
 
-            m_Queue->CopyToTexture(material.Normal, width * height * 4, loadedData, { 0, 1 });
+            m_Queue->CopyToTexture(material.Normal, loadedData, { 0, 1 });
 
             stbi_image_free(loadedData);
 
@@ -123,7 +123,7 @@ void Model::LoadModel(const char* path) {
             m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
             {}, { { material.Roughness, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
 
-            m_Queue->CopyToTexture(material.Roughness, width * height * 4, loadedData, { 0, 1 });
+            m_Queue->CopyToTexture(material.Roughness, loadedData, { 0, 1 });
 
             stbi_image_free(loadedData);
 
@@ -148,7 +148,7 @@ void Model::LoadModel(const char* path) {
             m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
             {}, { { material.Metallic, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
 
-            m_Queue->CopyToTexture(material.Metallic, width * height * 4, loadedData, { 0, 1 });
+            m_Queue->CopyToTexture(material.Metallic, loadedData, { 0, 1 });
 
             stbi_image_free(loadedData);
 
@@ -173,7 +173,7 @@ void Model::LoadModel(const char* path) {
             m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
             {}, { { material.AO, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
 
-            m_Queue->CopyToTexture(material.AO, width * height * 4, loadedData, { 0, 1 });
+            m_Queue->CopyToTexture(material.AO, loadedData, { 0, 1 });
 
             stbi_image_free(loadedData);
 
@@ -264,15 +264,14 @@ void Terrain::GenerateFromHeightMap(const char* path) {
 
     TextureDesc texDesc = {
         .Width = (uint32_t)width,
-        .Height = (uint32_t)height,
-        .Format = TextureFormat::R8G8B8A8_UNORM
+        .Height = (uint32_t)height
     };
 
     m_HeightMap = m_Device->CreateTexture(texDesc);
 
     m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
     {}, { { m_HeightMap, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
-    m_Queue->CopyToTexture(m_HeightMap, width * height * 4, data, { 0, 1 });
+    m_Queue->CopyToTexture(m_HeightMap, data, { 0, 1 });
     m_Queue->Barrier(PIPELINE_STAGE_TRANSFER, PIPELINE_STAGE_FRAGMENT_SHADER,
     {}, { { m_HeightMap, TextureLayout::ShaderResource, ACCESS_TRANSFER_WRITE, ACCESS_SHADER_READ } });
 
@@ -337,7 +336,7 @@ void Terrain::GenerateFromHeightMap(const char* path) {
     m_Queue->Barrier(PIPELINE_STAGE_NONE, PIPELINE_STAGE_TRANSFER,
     {}, { { m_Texture, TextureLayout::TransferDST, ACCESS_NONE, ACCESS_TRANSFER_WRITE } });
 
-    m_Queue->CopyToTexture(m_Texture, width * height * 4, data, { 0, 1 });
+    m_Queue->CopyToTexture(m_Texture, data, { 0, 1 });
     m_Queue->CopyToBuffer(m_Mesh.Vertex, vertices.size() * sizeof(VertexPositionTexture), vertices.data());
 
     m_Queue->Barrier(PIPELINE_STAGE_TRANSFER, PIPELINE_STAGE_FRAGMENT_SHADER,

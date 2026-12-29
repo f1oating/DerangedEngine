@@ -360,7 +360,7 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
 
     VkPipelineTessellationStateCreateInfo tessellationStateCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO,
-        .patchControlPoints = 4
+        .patchControlPoints = desc.PatchControlPoints
     };
 
     VkStencilOpState frontState = {

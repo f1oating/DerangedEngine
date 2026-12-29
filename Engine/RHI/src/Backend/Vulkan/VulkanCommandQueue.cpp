@@ -254,17 +254,18 @@ void VulkanCommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
     ReleaseResource(new ReleaseResourceWrapper(new BufferReleaseResource(m_Device->GetVkDevice(), staging, memory)));
 }
 
-void  VulkanCommandQueue::CopyToTexture(Texture* dst, uint64_t size, void* data, TextureSubresourceLayers subresource) {
+void  VulkanCommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubresourceLayers subresource) {
     EndRendering();
 
     VulkanTexture* vkDst = static_cast<VulkanTexture*>(dst);
+    TextureDesc vkDstDesc = vkDst->GetDesc();
 
     VkBuffer staging = nullptr;
     VkDeviceMemory memory = nullptr;
 
     VkBufferCreateInfo bufferCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO,
-        .size = size,
+        .size = vkDstDesc.Width * vkDstDesc.Height * GetFormatSize(vkDstDesc.Format),
         .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE
     };
@@ -284,8 +285,8 @@ void  VulkanCommandQueue::CopyToTexture(Texture* dst, uint64_t size, void* data,
     vkBindBufferMemory(m_Device->GetVkDevice(), staging, memory, 0);
 
     void* mapped = nullptr;
-    vkMapMemory(m_Device->GetVkDevice(), memory, 0, size, 0, &mapped);
-    memcpy(mapped, data, size);
+    vkMapMemory(m_Device->GetVkDevice(), memory, 0, vkDstDesc.Width * vkDstDesc.Height * GetFormatSize(vkDstDesc.Format), 0, &mapped);
+    memcpy(mapped, data, vkDstDesc.Width * vkDstDesc.Height * GetFormatSize(vkDstDesc.Format));
     vkUnmapMemory(m_Device->GetVkDevice(), memory);
 
     VkImageSubresourceLayers vkSubresource = {
