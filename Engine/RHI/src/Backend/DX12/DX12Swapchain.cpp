@@ -4,14 +4,12 @@
 
 #include "Backend/DX12/DX12Swapchain.h"
 #include "Backend/DX12/DX12Device.h"
+#include "Backend/DX12/DX12Debug.h"
 
 namespace dx {
 
-DX12Swapchain::DX12Swapchain(SwapchainDesc desc, DX12Device* device, DX12CommandQueue* queue) {
-    m_Device = device;
-    m_Queue = queue;
-    m_Desc = desc;
-
+DX12Swapchain::DX12Swapchain(SwapchainDesc desc, DX12Device* device, DX12CommandQueue* queue) :
+    m_Device(device), m_Queue(queue), m_Desc(desc) {
     RECT rect;
     GetClientRect(static_cast<HWND>(m_Desc.Window.Window), &rect);
 
@@ -38,14 +36,16 @@ DX12Swapchain::DX12Swapchain(SwapchainDesc desc, DX12Device* device, DX12Command
     };
 
     IDXGISwapChain* tempSwapChain = nullptr;
-    HRESULT hr = m_Device->GetDXGIFactory()->CreateSwapChain(m_Queue->GetDX12CommandQueue(), &swapChainDesc, &tempSwapChain);
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDXGIFactory()->CreateSwapChain(m_Queue->GetDX12CommandQueue(), &swapChainDesc, &tempSwapChain));
+
     m_SwapChain = static_cast<IDXGISwapChain3*>(tempSwapChain);
     m_CurrentImage = m_SwapChain->GetCurrentBackBufferIndex();
 
     m_Textures.resize(3);
     for (int i = 0; i < 3; i++) {
         ID3D12Resource* resource = nullptr;
-        m_SwapChain->GetBuffer(i, IID_PPV_ARGS(&resource));
+        DX12Debug::CheckHRESULT(m_SwapChain->GetBuffer(i, IID_PPV_ARGS(&resource)));
         TextureDesc desc = {
             .Width = m_CurrentWidth,
             .Height = m_CurrentHeight,
@@ -67,7 +67,8 @@ DX12Swapchain::DX12Swapchain(SwapchainDesc desc, DX12Device* device, DX12Command
 
 DX12Swapchain::~DX12Swapchain() {
     m_FenceValue++;
-    m_Queue->GetDX12CommandQueue()->Signal(m_Fence->GetDX12Fence(), m_FenceValue);
+    DX12Debug::CheckHRESULT(
+        m_Queue->GetDX12CommandQueue()->Signal(m_Fence->GetDX12Fence(), m_FenceValue));
     m_Fence->Wait(m_FenceValue);
     if (m_Fence) {
         delete m_Fence;
@@ -88,7 +89,8 @@ void DX12Swapchain::Resize() {
 
     m_FenceValue++;
     m_Queue->Flush();
-    m_Queue->GetDX12CommandQueue()->Signal(m_Fence->GetDX12Fence(), m_FenceValue);
+    DX12Debug::CheckHRESULT(
+        m_Queue->GetDX12CommandQueue()->Signal(m_Fence->GetDX12Fence(), m_FenceValue));
     m_Fence->Wait(m_FenceValue);
     for (int i = 0; i < 3; i++) {
         delete m_Textures[i];
@@ -96,10 +98,11 @@ void DX12Swapchain::Resize() {
     m_Queue->Flush();
     m_Queue->EndFrame();
 
-    m_SwapChain->ResizeBuffers(3, m_CurrentWidth, m_CurrentHeight, DXGI_FORMAT_B8G8R8A8_UNORM, 0);
+    DX12Debug::CheckHRESULT(
+        m_SwapChain->ResizeBuffers(3, m_CurrentWidth, m_CurrentHeight, DXGI_FORMAT_B8G8R8A8_UNORM, 0));
     for (int i = 0; i < 3; i++) {
         ID3D12Resource* resource = nullptr;
-        m_SwapChain->GetBuffer(i, IID_PPV_ARGS(&resource));
+        DX12Debug::CheckHRESULT(m_SwapChain->GetBuffer(i, IID_PPV_ARGS(&resource)));
         TextureDesc desc = {
             .Width = m_CurrentWidth,
             .Height = m_CurrentHeight,
@@ -126,8 +129,9 @@ SwapchainDesc DX12Swapchain::GetDesc() {
 void DX12Swapchain::Present() {
     m_FrameFenceValues[m_CurrentFrame] = ++m_FenceValue;
     m_Queue->Flush();
-    m_Queue->GetDX12CommandQueue()->Signal(m_Fence->GetDX12Fence(), m_FrameFenceValues[m_CurrentFrame]);
-    m_SwapChain->Present(1, 0);
+    DX12Debug::CheckHRESULT(
+        m_Queue->GetDX12CommandQueue()->Signal(m_Fence->GetDX12Fence(), m_FrameFenceValues[m_CurrentFrame]));
+    DX12Debug::CheckHRESULT(m_SwapChain->Present(1, 0));
     m_CurrentFrame = (m_CurrentFrame + 1) % 3;
     m_CurrentImage = m_SwapChain->GetCurrentBackBufferIndex();
 

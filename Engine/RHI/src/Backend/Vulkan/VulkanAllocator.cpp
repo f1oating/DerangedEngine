@@ -7,11 +7,8 @@
 
 namespace vk {
 
-VulkanRingBuffer::VulkanRingBuffer(VkDevice device, VkPhysicalDevice physDevice, uint64_t size) {
-    m_Device = device;
-    m_PhysDevice = physDevice;
-    m_Size = size;
-
+VulkanRingBuffer::VulkanRingBuffer(VkDevice device, VkPhysicalDevice physDevice, uint64_t size) :
+    m_Device(device), m_PhysDevice(physDevice), m_Size(size) {
     VkPhysicalDeviceMemoryProperties memoryProperties;
     vkGetPhysicalDeviceMemoryProperties(m_PhysDevice, &memoryProperties);
 
@@ -30,8 +27,8 @@ VulkanRingBuffer::VulkanRingBuffer(VkDevice device, VkPhysicalDevice physDevice,
         .memoryTypeIndex = memoryTypeIndex,
     };
 
-    VkResult res = vkAllocateMemory(m_Device, &memoryAllocateInfo, nullptr, &m_Memory);
-    vkMapMemory(m_Device, m_Memory, 0, m_Size, 0, &m_Mapped);
+    VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device, &memoryAllocateInfo, nullptr, &m_Memory));
+    VulkanDebug::CheckVkResult(vkMapMemory(m_Device, m_Memory, 0, m_Size, 0, &m_Mapped));
 }
 
 VulkanRingBuffer::~VulkanRingBuffer() {
@@ -60,16 +57,16 @@ uint64_t VulkanRingBuffer::Allocate(uint64_t size) {
     return offset;
 }
 
-VulkanCommandBufferPool::VulkanCommandBufferPool(VkDevice device, uint32_t queueFamily) {
-    m_Device = device;
-
+VulkanCommandBufferPool::VulkanCommandBufferPool(VkDevice device, uint32_t queueFamily)
+    : m_Device(device) {
     VkCommandPoolCreateInfo commandPoolCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO,
         .flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT,
         .queueFamilyIndex = queueFamily
     };
 
-    VkResult res = vkCreateCommandPool(m_Device, &commandPoolCreateInfo, nullptr, &m_CommandPool);
+    VulkanDebug::CheckVkResult(
+        vkCreateCommandPool(m_Device, &commandPoolCreateInfo, nullptr, &m_CommandPool));
 }
 
 VulkanCommandBufferPool::~VulkanCommandBufferPool() {
@@ -93,7 +90,8 @@ VkCommandBuffer VulkanCommandBufferPool::AcquireCommandBuffer() {
         .level = VK_COMMAND_BUFFER_LEVEL_PRIMARY,
         .commandBufferCount = 1,
     };
-    VkResult res = vkAllocateCommandBuffers(m_Device, &commandBufferAllocateInfo, &commandBuffer);
+    VulkanDebug::CheckVkResult(
+        vkAllocateCommandBuffers(m_Device, &commandBufferAllocateInfo, &commandBuffer));
 
     return commandBuffer;
 }
@@ -113,8 +111,8 @@ void VulkanCommandBufferPool::Poll(uint64_t value) {
     }
 }
 
-    VulkanDescriptorPool::VulkanDescriptorPool(VkDevice device) {
-    m_Device = device;
+VulkanDescriptorPool::VulkanDescriptorPool(VkDevice device) :
+     m_Device(device) {
 
     VkDescriptorPoolSize sizes[] = {
         { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 60 },
@@ -131,10 +129,11 @@ void VulkanCommandBufferPool::Poll(uint64_t value) {
         .poolSizeCount = sizeof(sizes) / sizeof(sizes[0]),
         .pPoolSizes = sizes
     };
-    vkCreateDescriptorPool(m_Device, &createInfo, nullptr, &m_DescriptorPool);
+    VulkanDebug::CheckVkResult(
+        vkCreateDescriptorPool(m_Device, &createInfo, nullptr, &m_DescriptorPool));
 }
 
-    VulkanDescriptorPool::~VulkanDescriptorPool() {
+VulkanDescriptorPool::~VulkanDescriptorPool() {
     if (m_DescriptorPool) {
         vkDestroyDescriptorPool(m_Device, m_DescriptorPool, nullptr);
     }
@@ -149,14 +148,14 @@ VkDescriptorSet VulkanDescriptorPool::Allocate(VkDescriptorSetLayout layout) {
         .descriptorSetCount = 1,
         .pSetLayouts = &layout,
     };
-    vkAllocateDescriptorSets(m_Device, &allocInfo, &descriptorSet);
+    VulkanDebug::CheckVkResult(vkAllocateDescriptorSets(m_Device, &allocInfo, &descriptorSet));
 
     --m_Size;
     return descriptorSet;
 }
 
-    void VulkanDescriptorPool::Free(VkDescriptorSet set) {
-    vkFreeDescriptorSets(m_Device, m_DescriptorPool, 1, &set);
+void VulkanDescriptorPool::Free(VkDescriptorSet set) {
+    VulkanDebug::CheckVkResult(vkFreeDescriptorSets(m_Device, m_DescriptorPool, 1, &set));
     ++m_Size;
 }
 

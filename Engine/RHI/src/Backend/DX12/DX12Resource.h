@@ -8,7 +8,7 @@
 #include "RHI/Resource.h"
 #include <d3d12.h>
 #include "ReleaseManager.h"
-#include "Backend/DX12/Internal/DX12DescriptorHeap.h"
+#include "Backend/DX12/DX12Allocator.h"
 
 namespace dx {
 

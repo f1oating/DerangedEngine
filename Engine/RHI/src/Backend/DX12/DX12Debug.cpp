@@ -1,0 +1,90 @@
+//
+// Created by alan on 30/12/2026.
+//
+
+#include "Backend/DX12/DX12Debug.h"
+
+namespace dx {
+
+void DX12Debug::LogHRESULT(HRESULT hr) {
+    switch (hr) {
+        case S_OK: LogInfo("No error occured (S_OK)"); break;
+        case S_FALSE: LogInfo("Successful but nonstandard completion (S_FALSE)"); break;
+
+        case E_FAIL: LogError("Unspecified failure (E_FAIL)"); break;
+        case E_INVALIDARG: LogError("One or more arguments are not valid (E_INVALIDARG)"); break;
+        case E_OUTOFMEMORY: LogError("Failed to allocate necessary memory (E_OUTOFMEMORY)"); break;
+        case E_NOTIMPL: LogError("Not implemented (E_NOTIMPL)"); break;
+
+        case DXGI_ERROR_ACCESS_DENIED: LogError(
+            "You tried to use a resource to which you did not have the required access privileges. \
+            This error is most typically caused when you write to a shared resource with read-only access"); break;
+        case DXGI_ERROR_ACCESS_LOST: LogError(
+            "The desktop duplication interface is invalid. The desktop duplication interface typically becomes invalid \
+            when a different type of image is displayed on the desktop"); break;
+        case DXGI_ERROR_ALREADY_EXISTS: LogError(
+            "The desired element already exists. This is returned by DXGIDeclareAdapterRemovalSupport if it is not \
+            the first time that the function is called"); break;
+        case DXGI_ERROR_CANNOT_PROTECT_CONTENT: LogError(
+            "DXGI can't provide content protection on the swap chain. This error is typically caused by an older \
+            driver, or when you use a swap chain that is incompatible with content protection"); break;
+        case DXGI_ERROR_DEVICE_HUNG: LogError(
+            "The application's device failed due to badly formed commands sent by the application. \
+            This is a design-time issue that should be investigated and fixed"); break;
+        case DXGI_ERROR_DEVICE_REMOVED: LogError(
+            "The video card has been physically removed from the system, or a driver upgrade for the video card has \
+            occurred. The application should destroy and recreate the device. For help debugging the problem, call \
+            ID3D10Device::GetDeviceRemovedReason"); break;
+        case DXGI_ERROR_DEVICE_RESET: LogError(
+            "The device failed due to a badly formed command. This is a run-time issue; \
+            The application should destroy and recreate the device"); break;
+        case DXGI_ERROR_DRIVER_INTERNAL_ERROR: LogError(
+            "The driver encountered a problem and was put into the device removed state"); break;
+        case DXGI_ERROR_FRAME_STATISTICS_DISJOINT: LogError(
+            "An event (for example, a power cycle) interrupted the gathering of presentation statistics"); break;
+        case DXGI_ERROR_GRAPHICS_VIDPN_SOURCE_IN_USE: LogError(
+            "The application attempted to acquire exclusive ownership of an output, but failed because some other \
+            application (or device within the application) already acquired ownership"); break;
+        case DXGI_ERROR_INVALID_CALL: LogError(
+            "The application provided invalid parameter data; \
+            this must be debugged and fixed before the application is released"); break;
+        case DXGI_ERROR_MORE_DATA: LogError(
+            "The buffer supplied by the application is not big enough to hold the requested data"); break;
+        case DXGI_ERROR_NAME_ALREADY_EXISTS: LogError(
+            "The supplied name of a resource in a call to IDXGIResource1::CreateSharedHandle \
+            is already associated with some other resource"); break;
+        case DXGI_ERROR_NONEXCLUSIVE: LogError(
+            "A global counter resource is in use, and the Direct3D \
+            device can't currently use the counter resource"); break;
+        case DXGI_ERROR_NOT_CURRENTLY_AVAILABLE: LogError(
+            "The resource or request is not currently available, but it might become available later"); break;
+        case DXGI_ERROR_NOT_FOUND: LogError(
+            "When calling IDXGIObject::GetPrivateData, the GUID passed in is not recognized as one previously passed \
+            to IDXGIObject::SetPrivateData or IDXGIObject::SetPrivateDataInterface. When calling \
+            IDXGIFactory::EnumAdapters or IDXGIAdapter::EnumOutputs, the enumerated ordinal is out of range"); break;
+        case DXGI_ERROR_RESTRICT_TO_OUTPUT_STALE: LogError(
+            "The DXGI output (monitor) to which the swap chain content was \
+            restricted is now disconnected or changed"); break;
+        case DXGI_ERROR_SDK_COMPONENT_MISSING: LogError(
+            "The operation depends on an SDK component that is missing or mismatched"); break;
+        case DXGI_ERROR_SESSION_DISCONNECTED: LogError(
+            "The Remote Desktop Services session is currently disconnected"); break;
+        case DXGI_ERROR_UNSUPPORTED: LogError(
+            "The requested functionality is not supported by the device or the driver"); break;
+        case DXGI_ERROR_WAIT_TIMEOUT: LogError(
+            "The time-out interval elapsed before the next desktop frame was available"); break;
+        case DXGI_ERROR_WAS_STILL_DRAWING: LogError(
+            "The GPU was busy at the moment when a call was made to perform an operation, \
+            and did not execute or schedule the operation"); break;
+        default: LogError("Unrecognized error code"); break;
+    }
+}
+
+bool DX12Debug::CheckHRESULT(HRESULT hr) {
+    bool success = SUCCEEDED(hr);
+    if (!success) {
+        LogHRESULT(hr);
+    }
+    return success;
+}
+} // dx

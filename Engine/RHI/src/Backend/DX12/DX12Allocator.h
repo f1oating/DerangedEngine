@@ -1,15 +1,37 @@
 //
-// Created by alan on 17/08/2026.
+// Created by alan on 30/12/2026.
 //
 
-#ifndef DERANGED_RHI_DX12DESCRIPTORHEAPALLOCATOR_H
-#define DERANGED_RHI_DX12DESCRIPTORHEAPALLOCATOR_H
+#ifndef DERANGEDENGINE_DX12ALLOCATOR_H
+#define DERANGEDENGINE_DX12ALLOCATOR_H
 
 #include <cstdint>
 #include <d3d12.h>
+#include <deque>
 #include "VariableSizeAllocationManager.h"
 
 namespace dx {
+
+class DX12CommandAllocatorPool {
+public:
+    DX12CommandAllocatorPool(ID3D12Device10* device);
+    ~DX12CommandAllocatorPool();
+    DX12CommandAllocatorPool(const DX12CommandAllocatorPool& other) = delete;
+    DX12CommandAllocatorPool& operator=(const DX12CommandAllocatorPool& other) = delete;
+    DX12CommandAllocatorPool(DX12CommandAllocatorPool&& other) = delete;
+    DX12CommandAllocatorPool operator=(DX12CommandAllocatorPool&& other) = delete;
+
+    ID3D12CommandAllocator* AcquireCommandAllocator();
+    void ReleaseCommandAllocator(ID3D12CommandAllocator* commandAllocator, uint64_t value);
+
+    void Poll(uint64_t value);
+
+private:
+    ID3D12Device10* m_Device = nullptr;
+    std::deque<ID3D12CommandAllocator*> m_AcquireQueue;
+    std::deque<std::pair<ID3D12CommandAllocator*, uint64_t>> m_ReleaseQueue;
+
+};
 
 class DX12DescriptorHeapAllocation {
 public:
@@ -66,6 +88,35 @@ private:
 
 };
 
+inline uint64_t AlignUp(uint64_t size, uint64_t alignment) {
+    return (size + (alignment - 1)) / alignment * alignment;
+}
+
+class DX12RingBuffer {
+public:
+    DX12RingBuffer(ID3D12Device10* device, uint64_t size = 512 * 512 * 4);
+    ~DX12RingBuffer();
+    DX12RingBuffer(const DX12RingBuffer&) = delete;
+    DX12RingBuffer& operator=(const DX12RingBuffer&) = delete;
+    DX12RingBuffer(DX12RingBuffer&&) = delete;
+    DX12RingBuffer& operator=(DX12RingBuffer&&) = delete;
+
+    uint64_t Allocate(uint64_t size);
+
+    void SetTail(uint64_t tail) { m_Tail = tail; }
+
+    uint64_t GetHead() const { return m_Head; }
+    ID3D12Heap* GetDX12Heap() { return m_Heap; }
+
+private:
+    ID3D12Device10* m_Device = nullptr;
+    ID3D12Heap* m_Heap = nullptr;
+    uint64_t m_Tail = 0;
+    uint64_t m_Head = 0;
+    uint64_t m_Size = 0;
+
+};
+
 } // dx
 
-#endif //DERANGED_RHI_DX12DESCRIPTORHEAPALLOCATOR_H
+#endif //DERANGEDENGINE_DX12ALLOCATOR_H

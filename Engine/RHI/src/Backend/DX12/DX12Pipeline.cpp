@@ -5,14 +5,16 @@
 #include "Backend/DX12/DX12Pipeline.h"
 #include "Backend/DX12/DX12Device.h"
 #include "Backend/DX12/DX12Resource.h"
+#include "Backend/DX12/DX12Debug.h"
 #include <d3d12shader.h>
 #include <dxcapi.h>
 #include <set>
 
 namespace dx {
 
-DX12ShaderResourceBinding::DX12ShaderResourceBinding(DX12PipelineState* pipeline) {
-    m_Pipeline = pipeline;
+DX12ShaderResourceBinding::DX12ShaderResourceBinding(DX12PipelineState* pipeline) :
+    m_Pipeline(pipeline) {
+    
 }
 
 DX12ShaderResourceBinding::~DX12ShaderResourceBinding() {
@@ -40,9 +42,8 @@ void DX12ShaderResourceBinding::Set(std::string name, Sampler* sampler) {
     m_Allocations[name] = dxSampler->GetAllocation();
 }
 
-DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Device* device) {
-    m_Device = device;
-
+DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Device* device) :
+    m_Device(device) {
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -74,9 +75,8 @@ DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Devic
     m_Topology = ToD3D12PrimitiveTopology(desc.PrimitiveTopology, desc.PatchControlPoints);
 }
 
-DX12PipelineState::DX12PipelineState(const ComputePipelineDesc& desc, DX12Device* device) {
-    m_Device = device;
-
+DX12PipelineState::DX12PipelineState(const ComputePipelineDesc& desc, DX12Device* device) :
+    m_Device(device) {
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -123,14 +123,14 @@ void DX12PipelineState::ReflectShader(const Shader& shader) {
     };
 
     ID3D12ShaderReflection* shaderReflection = nullptr;
-    utils->CreateReflection(&buffer, IID_PPV_ARGS(&shaderReflection));
+    DX12Debug::CheckHRESULT(utils->CreateReflection(&buffer, IID_PPV_ARGS(&shaderReflection)));
 
     D3D12_SHADER_DESC desc{};
-    shaderReflection->GetDesc(&desc);
+    DX12Debug::CheckHRESULT(shaderReflection->GetDesc(&desc));
 
     for (int i = 0; i < desc.BoundResources; i++) {
         D3D12_SHADER_INPUT_BIND_DESC shaderInputBindDesc = {};
-        shaderReflection->GetResourceBindingDesc(i, &shaderInputBindDesc);
+        DX12Debug::CheckHRESULT(shaderReflection->GetResourceBindingDesc(i, &shaderInputBindDesc));
 
         std::string name = shaderInputBindDesc.Name;
         DX12PipelineResource& resource = m_PipelineResources[name.substr(0, name.find('_'))];
@@ -207,15 +207,16 @@ void DX12PipelineState::CreateRootSignature() {
 
     ID3DBlob* serializedSignature = nullptr;
     ID3DBlob* diagnosticBlob = nullptr;
-    HRESULT hr = D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1_0,
-        &serializedSignature, &diagnosticBlob);
+    DX12Debug::CheckHRESULT(D3D12SerializeRootSignature(&rootSignatureDesc, D3D_ROOT_SIGNATURE_VERSION_1_0,
+        &serializedSignature, &diagnosticBlob));
     if (diagnosticBlob) {
-        printf("%s", (const char*)diagnosticBlob->GetBufferPointer());
+        DX12Debug::LogError((const char*)diagnosticBlob->GetBufferPointer());
         diagnosticBlob->Release();
     }
 
-    hr = m_Device->GetDX12Device()->CreateRootSignature(0, serializedSignature->GetBufferPointer(),
-        serializedSignature->GetBufferSize(), IID_PPV_ARGS(&m_RootSignature));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateRootSignature(0, serializedSignature->GetBufferPointer(),
+        serializedSignature->GetBufferSize(), IID_PPV_ARGS(&m_RootSignature)));
 }
 
 void DX12PipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) {
@@ -326,7 +327,9 @@ void DX12PipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
     }
     graphicsPipelineStateDesc.DSVFormat = ToDXGIFormat(desc.DepthStencilFormat);
 
-    HRESULT hr = m_Device->GetDX12Device()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc, IID_PPV_ARGS(&m_PipelineState));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc,
+            IID_PPV_ARGS(&m_PipelineState)));
 }
 
 void DX12PipelineState::CreateComputePipeline(const ComputePipelineDesc& desc) {
@@ -335,7 +338,9 @@ void DX12PipelineState::CreateComputePipeline(const ComputePipelineDesc& desc) {
         .CS = { desc.ComputeShader.Data, desc.ComputeShader.Size }
     };
 
-    HRESULT hr = m_Device->GetDX12Device()->CreateComputePipelineState(&computePipelineStateDesc, IID_PPV_ARGS(&m_PipelineState));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateComputePipelineState(
+            &computePipelineStateDesc, IID_PPV_ARGS(&m_PipelineState)));
 }
 
 } // dx

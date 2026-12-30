@@ -9,8 +9,7 @@
 #include <dxgi1_3.h>
 #include <d3d12.h>
 #include "Backend/DX12/DX12CommandQueue.h"
-#include "Backend/DX12/Internal/DX12RingBuffer.h"
-#include "Backend/DX12/Internal/DX12DescriptorHeap.h"
+#include "Backend/DX12/DX12Allocator.h"
 
 namespace dx {
 

@@ -6,14 +6,15 @@
 #include "Backend/DX12/DX12Device.h"
 #include "Backend/DX12/DX12Resource.h"
 #include <d3dx12/d3dx12.h>
+#include "Backend/DX12/DX12Debug.h"
 
 namespace dx {
 
-DX12CommandQueue::DX12CommandQueue(DX12Device* device) {
-    m_Device = device;
-
+DX12CommandQueue::DX12CommandQueue(DX12Device* device) :
+    m_Device(device) {
     D3D12_COMMAND_QUEUE_DESC queueDesc = {};
-    HRESULT hr = m_Device->GetDX12Device()->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&m_Queue));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&m_Queue)));
     m_CommandAllocatorPool = std::make_unique<DX12CommandAllocatorPool>(m_Device->GetDX12Device());
     m_Heap = std::make_unique<DescriptorHeap>(m_Device->GetDX12Device(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
         128, true);
@@ -21,8 +22,9 @@ DX12CommandQueue::DX12CommandQueue(DX12Device* device) {
         32, true);
 
     m_Fence = new DX12Fence(m_Device);
-    hr = m_Device->GetDX12Device()->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
-        D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_CommandList));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
+        D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_CommandList)));
 
     AcquireCommandAllocator();
 }
@@ -258,11 +260,12 @@ void DX12CommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR
     };
 
-    m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-        D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, nullptr, 0, nullptr, IID_PPV_ARGS(&src));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
+        D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, nullptr, 0, nullptr, IID_PPV_ARGS(&src)));
 
     void* mapped = nullptr;
-    src->Map(0, nullptr, &mapped);
+    DX12Debug::CheckHRESULT(src->Map(0, nullptr, &mapped));
     memcpy(mapped, data, size);
     src->Unmap(0, nullptr);
 
@@ -295,8 +298,9 @@ void DX12CommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubresourc
         .Layout = D3D12_TEXTURE_LAYOUT_ROW_MAJOR
     };
 
-    m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
-        D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, nullptr, 0, nullptr, IID_PPV_ARGS(&src));
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE, &resourceDesc,
+        D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, nullptr, 0, nullptr, IID_PPV_ARGS(&src)));
 
     void* mapped;
     src->Map(0, nullptr, &mapped);
@@ -454,8 +458,10 @@ void DX12CommandQueue::AllocateAndBindDescriptorTables(DX12PipelineState* pipeli
 
         for (auto [name, descriptor] : pipeline->GetPipelineResources()) {
             if (descriptor.Type == DX12PipelineResourceType::ConstantBuffer) {
-                m_Device->GetDX12Device()->CreateConstantBufferView(&binding->GetCBVs().at(name), allocation.GetCPUHandle(descriptor.Offset));
-            } else if (descriptor.Type == DX12PipelineResourceType::ShaderResource || descriptor.Type == DX12PipelineResourceType::UnorderedAccess) {
+                m_Device->GetDX12Device()->CreateConstantBufferView(
+                    &binding->GetCBVs().at(name), allocation.GetCPUHandle(descriptor.Offset));
+            } else if (descriptor.Type == DX12PipelineResourceType::ShaderResource
+                || descriptor.Type == DX12PipelineResourceType::UnorderedAccess) {
                 m_Device->GetDX12Device()->CopyDescriptorsSimple(1, allocation.GetCPUHandle(descriptor.Offset),
                 binding->GetAllocations().at(name).GetCPUHandle(0), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
             }
@@ -490,7 +496,7 @@ void DX12CommandQueue::AllocateAndBindDescriptorTables(DX12PipelineState* pipeli
 
 void DX12CommandQueue::AcquireCommandAllocator() {
     m_CommandAllocator = m_CommandAllocatorPool->AcquireCommandAllocator();
-    m_CommandList->Reset(m_CommandAllocator, nullptr);
+    DX12Debug::CheckHRESULT(m_CommandList->Reset(m_CommandAllocator, nullptr));
     ID3D12DescriptorHeap* heaps[2] = {
         m_Heap->GetDX12Heap(), m_SamplerHeap->GetDX12Heap()
     };
@@ -499,18 +505,18 @@ void DX12CommandQueue::AcquireCommandAllocator() {
 }
 
 void DX12CommandQueue::SubmitCommandList() {
-    HRESULT hr = m_CommandList->Close();
+    DX12Debug::CheckHRESULT(m_CommandList->Close());
     Signal(m_Fence, m_CommandAllocatorNumber);
 
     for (auto pair : m_WaitFences) {
-        m_Queue->Wait(pair.first, pair.second);
+        DX12Debug::CheckHRESULT(m_Queue->Wait(pair.first, pair.second));
     }
 
     ID3D12CommandList* commandLists = { m_CommandList };
     m_Queue->ExecuteCommandLists(1, &commandLists);
 
     for (auto pair : m_SignalFences) {
-        m_Queue->Signal(pair.first, pair.second);
+        DX12Debug::CheckHRESULT(m_Queue->Signal(pair.first, pair.second));
     }
 
     m_WaitFences.clear();

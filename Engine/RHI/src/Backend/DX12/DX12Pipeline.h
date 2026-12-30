@@ -10,7 +10,7 @@
 #include "ReleaseManager.h"
 #include <string>
 #include "Backend/DX12/DX12Resource.h"
-#include "Backend/DX12/Internal/DX12DescriptorHeap.h"
+#include "Backend/DX12/DX12Allocator.h"
 #include <unordered_map>
 
 namespace dx {

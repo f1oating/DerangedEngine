@@ -4,13 +4,12 @@
 
 #include "Backend/DX12/DX12Resource.h"
 #include "Backend/DX12/DX12Device.h"
+#include "Backend/DX12/DX12Debug.h"
 
 namespace dx {
 
-DX12Texture::DX12Texture(TextureDesc desc, DX12Device* device) {
-    m_Desc = desc;
-    m_Device = device;
-
+DX12Texture::DX12Texture(TextureDesc desc, DX12Device* device) :
+    m_Device(device), m_Desc(desc) {
     D3D12_HEAP_PROPERTIES heapProps = {
         .Type = D3D12_HEAP_TYPE_DEFAULT
     };
@@ -27,16 +26,15 @@ DX12Texture::DX12Texture(TextureDesc desc, DX12Device* device) {
         .Flags = ToD3D12TexResourceFlags(desc.BindFlags)
     };
 
-    HRESULT hr = m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE,
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE,
         &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, nullptr, 0,
-        nullptr, IID_PPV_ARGS(&m_Resource));
+        nullptr, IID_PPV_ARGS(&m_Resource)));
 }
 
-DX12Texture::DX12Texture(TextureDesc desc, ID3D12Resource* res, DX12Device* device) {
-    m_Desc = desc;
-    m_Resource = res;
-    m_Device = device;
-    m_Layout = TextureLayout::Present;
+DX12Texture::DX12Texture(TextureDesc desc, ID3D12Resource* res, DX12Device* device) :
+    m_Device(device), m_Desc(desc), m_Resource(res) {
+
 }
 
 DX12Texture::~DX12Texture() {
@@ -103,10 +101,8 @@ TextureDesc DX12Texture::GetDesc() {
     return m_Desc;
 }
 
-DX12TextureView::DX12TextureView(TextureViewDesc desc, DX12Device* device) {
-    m_Device = device;
-    m_Desc = desc;
-
+DX12TextureView::DX12TextureView(TextureViewDesc desc, DX12Device* device) :
+    m_Device(device), m_Desc(desc) {
     switch (m_Desc.Type) {
         case TextureViewType::RTV:
             CreateRTV();
@@ -149,10 +145,10 @@ DX12TextureView::~DX12TextureView() {
 void DX12TextureView::CreateRTV() {
     m_Allocation = m_Device->GetRTVAllocator()->Allocate(1);
 
-    DX12Texture* vkTex = static_cast<DX12Texture*>(m_Desc.Tex);
+    DX12Texture* dxTex = static_cast<DX12Texture*>(m_Desc.Tex);
 
     D3D12_RENDER_TARGET_VIEW_DESC rtvDesc = {
-        .Format = ToDXGIFormat(vkTex->GetDesc().Format),
+        .Format = ToDXGIFormat(dxTex->GetDesc().Format),
         .ViewDimension = ToD3D12RTVDimension(m_Desc.Dimension)
     };
 
@@ -186,17 +182,17 @@ void DX12TextureView::CreateRTV() {
         };
     }
 
-    m_Device->GetDX12Device()->CreateRenderTargetView(vkTex->GetDX12Resource(), &rtvDesc, m_Allocation.GetCPUHandle(0));
+    m_Device->GetDX12Device()->CreateRenderTargetView(dxTex->GetDX12Resource(), &rtvDesc, m_Allocation.GetCPUHandle(0));
 }
 
 void DX12TextureView::CreateDSV() {
     m_Allocation = m_Device->GetDSVAllocator()->Allocate(1);
     m_ClearFlags = ToD3D12ClearFlags(m_Desc.Tex->GetDesc().Format);
 
-    DX12Texture* vkTex = static_cast<DX12Texture*>(m_Desc.Tex);
+    DX12Texture* dxTex = static_cast<DX12Texture*>(m_Desc.Tex);
 
     D3D12_DEPTH_STENCIL_VIEW_DESC dsvDesc = {
-        .Format = ToDXGIFormat(vkTex->GetDesc().Format),
+        .Format = ToDXGIFormat(dxTex->GetDesc().Format),
         .ViewDimension = ToD3D12DSVDimension(m_Desc.Dimension)
     };
 
@@ -222,16 +218,16 @@ void DX12TextureView::CreateDSV() {
         };
     }
 
-    m_Device->GetDX12Device()->CreateDepthStencilView(vkTex->GetDX12Resource(), &dsvDesc, m_Allocation.GetCPUHandle(0));
+    m_Device->GetDX12Device()->CreateDepthStencilView(dxTex->GetDX12Resource(), &dsvDesc, m_Allocation.GetCPUHandle(0));
 }
 
 void DX12TextureView::CreateSRV() {
     m_Allocation = m_Device->GetSRVAllocator()->Allocate(1);
 
-    DX12Texture* vkTex = static_cast<DX12Texture*>(m_Desc.Tex);
+    DX12Texture* dxTex = static_cast<DX12Texture*>(m_Desc.Tex);
 
     D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc = {
-        .Format = ToSRVDXGIFormat(vkTex->GetDesc().Format),
+        .Format = ToSRVDXGIFormat(dxTex->GetDesc().Format),
         .ViewDimension = ToD3D12SRVDimension(m_Desc.Dimension),
         .Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING
     };
@@ -288,17 +284,17 @@ void DX12TextureView::CreateSRV() {
         };
     }
 
-    m_Device->GetDX12Device()->CreateShaderResourceView(vkTex->GetDX12Resource(), &srvDesc, m_Allocation.GetCPUHandle(0));
+    m_Device->GetDX12Device()->CreateShaderResourceView(dxTex->GetDX12Resource(), &srvDesc, m_Allocation.GetCPUHandle(0));
 }
 
 void DX12TextureView::CreateUAV() {
     m_Allocation = m_Device->GetUAVAllocator()->Allocate(1);
     m_ClearFlags = ToD3D12ClearFlags(m_Desc.Tex->GetDesc().Format);
 
-    DX12Texture* vkTex = static_cast<DX12Texture*>(m_Desc.Tex);
+    DX12Texture* dxTex = static_cast<DX12Texture*>(m_Desc.Tex);
 
     D3D12_UNORDERED_ACCESS_VIEW_DESC uavDesc = {
-        .Format = ToDXGIFormat(vkTex->GetDesc().Format),
+        .Format = ToDXGIFormat(dxTex->GetDesc().Format),
         .ViewDimension = ToD3D12UAVDimension(m_Desc.Dimension)
     };
 
@@ -330,13 +326,11 @@ void DX12TextureView::CreateUAV() {
         };
     }
 
-    m_Device->GetDX12Device()->CreateUnorderedAccessView(vkTex->GetDX12Resource(), nullptr, &uavDesc, m_Allocation.GetCPUHandle(0));
+    m_Device->GetDX12Device()->CreateUnorderedAccessView(dxTex->GetDX12Resource(), nullptr, &uavDesc, m_Allocation.GetCPUHandle(0));
 }
 
-DX12Buffer::DX12Buffer(BufferDesc desc, DX12Device* device) {
-    m_Desc = desc;
-    m_Device = device;
-
+DX12Buffer::DX12Buffer(BufferDesc desc, DX12Device* device) :
+    m_Device(device), m_Desc(desc) {
     CreateResource();
 }
 
@@ -369,11 +363,11 @@ void DX12Buffer::CreateResource() {
         .Flags = ToD3D12BufResourceFlags(m_Desc.BindFlags)
     };
 
-    HRESULT hr = 0;
     if (m_Desc.Usage == BufferUsage::Dynamic) {
-        m_Device->GetDX12Device()->CreatePlacedResource2(m_Device->GetRingBuffer()->GetDX12Heap(), 0,
-            &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, 0, nullptr, IID_PPV_ARGS(&m_Resource));
-        hr = m_Resource->Map(0, nullptr, &m_Mapped);
+        DX12Debug::CheckHRESULT(
+            m_Device->GetDX12Device()->CreatePlacedResource2(m_Device->GetRingBuffer()->GetDX12Heap(), 0,
+            &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, 0, nullptr, IID_PPV_ARGS(&m_Resource)));
+        DX12Debug::CheckHRESULT(m_Resource->Map(0, nullptr, &m_Mapped));
         return;
     }
 
@@ -381,14 +375,14 @@ void DX12Buffer::CreateResource() {
         .Type = m_Desc.Usage == BufferUsage::Default ? D3D12_HEAP_TYPE_DEFAULT : D3D12_HEAP_TYPE_UPLOAD
     };
 
-    hr = m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE,
+    DX12Debug::CheckHRESULT(
+        m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE,
         &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr,
-        nullptr, 0, nullptr, IID_PPV_ARGS(&m_Resource));
+        nullptr, 0, nullptr, IID_PPV_ARGS(&m_Resource)));
 }
 
-DX12Sampler::DX12Sampler(SamplerDesc desc, DX12Device* device) {
-    m_Device = device;
-    m_Desc = desc;
+DX12Sampler::DX12Sampler(SamplerDesc desc, DX12Device* device) :
+    m_Device(device), m_Desc(desc) {
     m_Allocation = m_Device->GetSamplerAllocator()->Allocate(1);
 
     DX12BorderColor border = ToDX12BorderColor(m_Desc.Border);
