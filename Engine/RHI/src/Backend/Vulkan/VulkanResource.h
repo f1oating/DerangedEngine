@@ -37,7 +37,6 @@ private:
     void CreateTexture();
     void CreateMemory();
 
-private:
     VulkanDevice* m_Device = nullptr;
     TextureDesc m_Desc;
 
@@ -85,7 +84,6 @@ private:
     void CreateBuffer();
     void CreateMemory();
 
-private:
     VulkanDevice* m_Device = nullptr;
     BufferDesc m_Desc;
 

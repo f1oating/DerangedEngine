@@ -4,24 +4,23 @@
 
 #include "Backend/Vulkan/VulkanResource.h"
 #include "Backend/Vulkan/VulkanDevice.h"
+#include "Backend/Vulkan/VulkanDebug.h"
 
 namespace vk {
 
-VulkanTexture::VulkanTexture(TextureDesc desc, VulkanDevice* device) {
-    m_Desc = desc;
-    m_Device = device;
+VulkanTexture::VulkanTexture(TextureDesc desc, VulkanDevice* device) :
+    m_Device(device), m_Desc(desc) {
     m_AspectFlags = ToVkImageAspectFlags(m_Desc.Format);
 
     CreateTexture();
     CreateMemory();
 
-    vkBindImageMemory(m_Device->GetVkDevice(), m_Image, m_Memory, 0);
+    VulkanDebug::CheckVkResult(vkBindImageMemory(m_Device->GetVkDevice(), m_Image, m_Memory, 0));
 }
 
-VulkanTexture::VulkanTexture(TextureDesc desc, VulkanDevice* device, VkImage image) {
-    m_Desc = desc;
-    m_Device = device;
-    m_Image = image;
+VulkanTexture::VulkanTexture(TextureDesc desc, VulkanDevice* device, VkImage image) :
+    m_Device(device), m_Desc(desc), m_Image(image) {
+
 }
 
 VulkanTexture::~VulkanTexture() {
@@ -110,7 +109,7 @@ void VulkanTexture::CreateTexture() {
         .initialLayout = VK_IMAGE_LAYOUT_UNDEFINED
     };
 
-    vkCreateImage(m_Device->GetVkDevice(), &imageCreateInfo, nullptr, &m_Image);
+    VulkanDebug::CheckVkResult(vkCreateImage(m_Device->GetVkDevice(), &imageCreateInfo, nullptr, &m_Image));
 }
 
 void VulkanTexture::CreateMemory() {
@@ -124,7 +123,7 @@ void VulkanTexture::CreateMemory() {
             VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT)
     };
 
-    vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &m_Memory);
+    VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &m_Memory));
 }
 
 VulkanTextureView::VulkanTextureView(TextureViewDesc desc, VulkanDevice* device) {
@@ -150,7 +149,7 @@ VulkanTextureView::VulkanTextureView(TextureViewDesc desc, VulkanDevice* device)
         .subresourceRange = imageSubresourceRange
     };
 
-    vkCreateImageView(m_Device->GetVkDevice(), &imageViewCreateInfo, nullptr, &m_View);
+    VulkanDebug::CheckVkResult(vkCreateImageView(m_Device->GetVkDevice(), &imageViewCreateInfo, nullptr, &m_View));
 }
 
 VulkanTextureView::~VulkanTextureView() {
@@ -159,14 +158,12 @@ VulkanTextureView::~VulkanTextureView() {
     }
 }
 
-VulkanBuffer::VulkanBuffer(BufferDesc desc, VulkanDevice* device) {
-    m_Desc = desc;
-    m_Device = device;
-
+VulkanBuffer::VulkanBuffer(BufferDesc desc, VulkanDevice* device) :
+    m_Device(device), m_Desc(desc) {
     CreateBuffer();
     CreateMemory();
 
-    vkBindBufferMemory(m_Device->GetVkDevice(), m_Buffer, m_Memory, 0);
+    VulkanDebug::CheckVkResult(vkBindBufferMemory(m_Device->GetVkDevice(), m_Buffer, m_Memory, 0));
 }
 
 VulkanBuffer::~VulkanBuffer() {
@@ -194,7 +191,7 @@ void VulkanBuffer::CreateBuffer() {
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE,
     };
 
-    vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &m_Buffer);
+    VulkanDebug::CheckVkResult(vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &m_Buffer));
 }
 
 void VulkanBuffer::CreateMemory() {
@@ -218,13 +215,11 @@ void VulkanBuffer::CreateMemory() {
         .memoryTypeIndex = m_Device->FindMemoryTypeIndex(bufferMemoryRequirements.memoryTypeBits, memoryPropertyFlags)
     };
 
-    vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &m_Memory);
+    VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &m_Memory));
 }
 
-VulkanSampler::VulkanSampler(SamplerDesc desc, VulkanDevice* device) {
-    m_Device = device;
-    m_Desc = desc;
-
+VulkanSampler::VulkanSampler(SamplerDesc desc, VulkanDevice* device) :
+    m_Device(device), m_Desc(desc) {
     VkSamplerCreateInfo createInfo = {
         .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .magFilter = ToVkFilter(m_Desc.Filtering),
@@ -244,7 +239,7 @@ VulkanSampler::VulkanSampler(SamplerDesc desc, VulkanDevice* device) {
         .unnormalizedCoordinates = false
     };
 
-    vkCreateSampler(m_Device->GetVkDevice(), &createInfo, nullptr, &m_Sampler);
+    VulkanDebug::CheckVkResult(vkCreateSampler(m_Device->GetVkDevice(), &createInfo, nullptr, &m_Sampler));
 }
 
 VulkanSampler::~VulkanSampler() {

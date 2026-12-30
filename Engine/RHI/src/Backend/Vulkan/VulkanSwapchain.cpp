@@ -4,36 +4,27 @@
 
 #include "Backend/Vulkan/VulkanSwapchain.h"
 #include "Backend/Vulkan/VulkanDevice.h"
-#include "Debug.h"
+#include "Backend/Vulkan/VulkanDebug.h"
 #include <vector>
 
 namespace vk {
 
-VulkanSwapchain::VulkanSwapchain(SwapchainDesc desc, VulkanCommandQueue* queue, VulkanDevice* device) {
-    m_Queue = queue;
-    m_Device = device;
-    m_Desc = desc;
-
+VulkanSwapchain::VulkanSwapchain(SwapchainDesc desc, VulkanCommandQueue* queue, VulkanDevice* device) :
+    m_Device(device), m_Queue(queue), m_Desc(desc) {
     CreateSurface();
     CheckQueueSupport();
     CreateSwapchain();
     CreateSync();
-
-    m_Fence = new VulkanFence(m_Device);
-    m_FrameFenceValues.resize(3);
-    for (uint32_t i = 0; i < 3; i++) {
-        m_FrameFenceValues[i] = 0;
-    }
+    CreateFence();
 
     m_Fence->Wait(m_FrameFenceValues[m_CurrentFrame]);
+
     AcquireImage();
 }
 
 VulkanSwapchain::~VulkanSwapchain() {
-    vkDeviceWaitIdle(m_Device->GetVkDevice());
-    if (m_Fence) {
-        delete m_Fence;
-    }
+    VulkanDebug::CheckVkResult(vkDeviceWaitIdle(m_Device->GetVkDevice()));
+    DestroyFence();
     DestroySync();
     DestroySwapchain();
     DestroySurface();
@@ -41,11 +32,7 @@ VulkanSwapchain::~VulkanSwapchain() {
 
 void VulkanSwapchain::Resize() {
     m_Queue->Flush();
-    vkDeviceWaitIdle(m_Device->GetVkDevice());
-    DestroySync();
-    DestroySwapchain();
-    CreateSwapchain();
-    CreateSync();
+    Recreate();
     AcquireImage();
 }
 
@@ -75,14 +62,12 @@ void VulkanSwapchain::Present() {
     VkResult res = vkQueuePresentKHR(m_Queue->GetVkQueue(), &presentInfo);
 
     if (res == VK_ERROR_OUT_OF_DATE_KHR) {
-        vkDeviceWaitIdle(m_Device->GetVkDevice());
-        DestroySync();
-        DestroySwapchain();
-        CreateSwapchain();
-        CreateSync();
+        Recreate();
+    } else {
+        VulkanDebug::CheckVkResult(res);
     }
 
-    m_CurrentFrame = (m_CurrentFrame + 1) % 3;
+    m_CurrentFrame = (m_CurrentFrame + 1) % FRAMES_IN_FLIGHT;
     m_Fence->Wait(m_FrameFenceValues[m_CurrentFrame]);
     AcquireImage();
 }
@@ -92,14 +77,11 @@ void VulkanSwapchain::AcquireImage() {
         UINT64_MAX, m_AcquireSemaphores[m_CurrentFrame], nullptr, &m_ImageIndex);
 
     if (res == VK_ERROR_OUT_OF_DATE_KHR) {
-        vkDeviceWaitIdle(m_Device->GetVkDevice());
-        DestroySync();
-        DestroySwapchain();
-        CreateSwapchain();
-        CreateSync();
+        Recreate();
         AcquireImage();
         return;
     }
+    VulkanDebug::CheckVkResult(res);
 
     m_Queue->AddWaitSemaphore(m_AcquireSemaphores[m_CurrentFrame]);
 }
@@ -111,7 +93,8 @@ void VulkanSwapchain::CreateSurface() {
         .hinstance = static_cast<HINSTANCE>(m_Desc.Window.Instance),
         .hwnd = static_cast<HWND>(m_Desc.Window.Window)
     };
-    vkCreateWin32SurfaceKHR(m_Device->GetVkInstance(), &createInfo, nullptr, &m_Surface);
+    VulkanDebug::CheckVkResult(
+        vkCreateWin32SurfaceKHR(m_Device->GetVkInstance(), &createInfo, nullptr, &m_Surface));
 #else
     if (m_Device->GetDesc().WindowProtocol == DisplayServerProtocol::DISPLAY_SERVER_PROTOCOL_WAYLAND) {
         VkWaylandSurfaceCreateInfoKHR waylandCreateInfo = {
@@ -119,33 +102,42 @@ void VulkanSwapchain::CreateSurface() {
             .display = static_cast<wl_display*>(m_Desc.Window.Wayland.Display),
             .surface = static_cast<wl_surface*>(m_Desc.Window.Wayland.Surface)
         };
-        vkCreateWaylandSurfaceKHR(m_Device->GetVkInstance(), &waylandCreateInfo, nullptr, &m_Surface);
+        VulkanDebug::CheckVkResult(
+            vkCreateWaylandSurfaceKHR(m_Device->GetVkInstance(), &waylandCreateInfo, nullptr, &m_Surface));
     } else {
         VkXcbSurfaceCreateInfoKHR xcbCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR,
             .connection = static_cast<xcb_connection_t*>(m_Desc.Window.Xcb.Connection),
             .window = m_Desc.Window.Xcb.Window
         };
-        vkCreateXcbSurfaceKHR(m_Device->GetVkInstance(), &xcbCreateInfo, nullptr, &m_Surface);
+        VulkanDebug::CheckVkResult(
+            vkCreateXcbSurfaceKHR(m_Device->GetVkInstance(), &xcbCreateInfo, nullptr, &m_Surface));
     }
 #endif
 }
 
 void VulkanSwapchain::CheckQueueSupport() {
     VkBool32 support;
-    vkGetPhysicalDeviceSurfaceSupportKHR(m_Device->GetVkPhysicalDevice(),
-        m_Queue->GetQueueFamilyIndex(), m_Surface, &support);
+    VulkanDebug::CheckVkResult(vkGetPhysicalDeviceSurfaceSupportKHR(m_Device->GetVkPhysicalDevice(),
+        m_Queue->GetQueueFamilyIndex(), m_Surface, &support));
 }
 
 void VulkanSwapchain::CreateSwapchain() {
     VkSurfaceCapabilitiesKHR surfaceCapabilities;
-    vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_Device->GetVkPhysicalDevice(), m_Surface, &surfaceCapabilities);
+    VulkanDebug::CheckVkResult(
+        vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_Device->GetVkPhysicalDevice(), m_Surface, &surfaceCapabilities));
 
     uint32_t surfaceFormatCount;
     std::vector<VkSurfaceFormatKHR> surfaceFormats;
-    vkGetPhysicalDeviceSurfaceFormatsKHR(m_Device->GetVkPhysicalDevice(), m_Surface, &surfaceFormatCount, nullptr);
+
+    VulkanDebug::CheckVkResult(
+        vkGetPhysicalDeviceSurfaceFormatsKHR(m_Device->GetVkPhysicalDevice(), m_Surface, &surfaceFormatCount, nullptr));
+
     surfaceFormats.resize(surfaceFormatCount);
-    vkGetPhysicalDeviceSurfaceFormatsKHR(m_Device->GetVkPhysicalDevice(), m_Surface, &surfaceFormatCount, surfaceFormats.data());
+
+    VulkanDebug::CheckVkResult(
+        vkGetPhysicalDeviceSurfaceFormatsKHR(m_Device->GetVkPhysicalDevice(), m_Surface,
+            &surfaceFormatCount, surfaceFormats.data()));
 
     int surfaceFormatIndex = -1;
     for (int i = 0; i < surfaceFormatCount; i++) {
@@ -153,7 +145,7 @@ void VulkanSwapchain::CreateSwapchain() {
             surfaceFormatIndex = i;
         }
     }
-    Debug::Assert(surfaceFormatIndex >= 0, "No suitable Swapchain surface format found");
+    VulkanDebug::Assert(surfaceFormatIndex >= 0, "No suitable Swapchain surface format found");
 
     VkSwapchainCreateInfoKHR swapchainCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_SWAPCHAIN_CREATE_INFO_KHR,
@@ -171,13 +163,19 @@ void VulkanSwapchain::CreateSwapchain() {
         .clipped = true
     };
 
-    VkResult res = vkCreateSwapchainKHR(m_Device->GetVkDevice(), &swapchainCreateInfo, nullptr, &m_SwapChain);
+    VulkanDebug::CheckVkResult(
+        vkCreateSwapchainKHR(m_Device->GetVkDevice(), &swapchainCreateInfo, nullptr, &m_SwapChain));
 
     uint32_t imageCount;
     std::vector<VkImage> swapchainImages;
-    vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, nullptr);
+
+    VulkanDebug::CheckVkResult(
+        vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, nullptr));
+
     swapchainImages.resize(imageCount);
-    vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, swapchainImages.data());
+
+    VulkanDebug::CheckVkResult(
+        vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, swapchainImages.data()));
 
     m_Textures.resize(imageCount);
     for (int i = 0; i < imageCount; i++) {
@@ -198,22 +196,29 @@ void VulkanSwapchain::CreateSync() {
     VkSemaphoreCreateInfo semaphoreCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO
     };
-    m_AcquireSemaphores.resize(3);
-    for (size_t i = 0; i < 3; i++) {
-        VkResult res = vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_AcquireSemaphores[i]);
+    m_AcquireSemaphores.resize(FRAMES_IN_FLIGHT);
+    for (size_t i = 0; i < FRAMES_IN_FLIGHT; i++) {
+        VulkanDebug::CheckVkResult(
+            vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_AcquireSemaphores[i]));
     }
     m_RenderSemaphores.resize(m_Textures.size());
     for (size_t i = 0; i < m_RenderSemaphores.size(); i++) {
-        VkResult res = vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_RenderSemaphores[i]);
+        VulkanDebug::CheckVkResult(
+            vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_RenderSemaphores[i]));
     }
 }
 
-void VulkanSwapchain::DestroySync() {
-    for (size_t i = 0; i < 3; i++) {
-        vkDestroySemaphore(m_Device->GetVkDevice(), m_AcquireSemaphores[i], nullptr);
+void VulkanSwapchain::CreateFence() {
+    m_Fence = new VulkanFence(m_Device);
+    m_FrameFenceValues.resize(FRAMES_IN_FLIGHT);
+    for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++) {
+        m_FrameFenceValues[i] = 0;
     }
-    for (size_t i = 0; i < m_RenderSemaphores.size(); i++) {
-        vkDestroySemaphore(m_Device->GetVkDevice(), m_RenderSemaphores[i], nullptr);
+}
+
+void VulkanSwapchain::DestroySurface() {
+    if (m_Surface) {
+        vkDestroySurfaceKHR(m_Device->GetVkInstance(), m_Surface, nullptr);
     }
 }
 
@@ -226,10 +231,31 @@ void VulkanSwapchain::DestroySwapchain() {
     }
 }
 
-void VulkanSwapchain::DestroySurface() {
-    if (m_Surface) {
-        vkDestroySurfaceKHR(m_Device->GetVkInstance(), m_Surface, nullptr);
+void VulkanSwapchain::DestroySync() {
+    for (size_t i = 0; i < m_AcquireSemaphores.size(); i++) {
+        vkDestroySemaphore(m_Device->GetVkDevice(), m_AcquireSemaphores[i], nullptr);
     }
+    for (size_t i = 0; i < m_RenderSemaphores.size(); i++) {
+        vkDestroySemaphore(m_Device->GetVkDevice(), m_RenderSemaphores[i], nullptr);
+    }
+}
+
+void VulkanSwapchain::DestroyFence() {
+    for (uint32_t i = 0; i < FRAMES_IN_FLIGHT; i++) {
+        m_FrameFenceValues[i] = 0;
+    }
+    m_FenceValue = 0;
+    if (m_Fence) {
+        delete m_Fence;
+    }
+}
+
+void VulkanSwapchain::Recreate() {
+    VulkanDebug::CheckVkResult(vkDeviceWaitIdle(m_Device->GetVkDevice()));
+    DestroySync();
+    DestroySwapchain();
+    CreateSwapchain();
+    CreateSync();
 }
 
 } // vk

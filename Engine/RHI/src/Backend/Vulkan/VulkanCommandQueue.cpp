@@ -3,15 +3,14 @@
 //
 
 #include "Backend/Vulkan/VulkanCommandQueue.h"
-
+#include "Backend/Vulkan/VulkanDebug.h"
 #include "VulkanResource.h"
 #include "Backend/Vulkan/VulkanDevice.h"
 
 namespace vk {
 
-VulkanCommandQueue::VulkanCommandQueue(uint32_t queueIndex, VulkanDevice* device) {
-    m_QueueIndex = queueIndex;
-    m_Device = device;
+VulkanCommandQueue::VulkanCommandQueue(uint32_t queueIndex, VulkanDevice* device) :
+    m_Device(device), m_QueueIndex(queueIndex) {
     vkGetDeviceQueue(m_Device->GetVkDevice(), m_QueueIndex, 0, &m_Queue);
     m_CommandBufferPool = std::make_unique<VulkanCommandBufferPool>(m_Device->GetVkDevice(), m_QueueIndex);
     m_DescriptorPool = std::make_unique<VulkanDescriptorPool>(m_Device->GetVkDevice());
@@ -224,7 +223,7 @@ void VulkanCommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
         .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE
     };
-    vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &staging);
+    VulkanDebug::CheckVkResult(vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &staging));
 
     VkMemoryRequirements memoryRequirements;
     vkGetBufferMemoryRequirements(m_Device->GetVkDevice(), staging, &memoryRequirements);
@@ -236,11 +235,11 @@ void VulkanCommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
     };
 
-    vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &memory);
-    vkBindBufferMemory(m_Device->GetVkDevice(), staging, memory, 0);
+    VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &memory));
+    VulkanDebug::CheckVkResult(vkBindBufferMemory(m_Device->GetVkDevice(), staging, memory, 0));
 
     void* mapped = nullptr;
-    vkMapMemory(m_Device->GetVkDevice(), memory, 0, size, 0, &mapped);
+    VulkanDebug::CheckVkResult(vkMapMemory(m_Device->GetVkDevice(), memory, 0, size, 0, &mapped));
     memcpy(mapped, data, size);
     vkUnmapMemory(m_Device->GetVkDevice(), memory);
 
@@ -269,7 +268,7 @@ void  VulkanCommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubreso
         .usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT,
         .sharingMode = VK_SHARING_MODE_EXCLUSIVE
     };
-    vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &staging);
+    VulkanDebug::CheckVkResult(vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &staging));
 
     VkMemoryRequirements memoryRequirements;
     vkGetBufferMemoryRequirements(m_Device->GetVkDevice(), staging, &memoryRequirements);
@@ -281,11 +280,12 @@ void  VulkanCommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubreso
             VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT)
     };
 
-    vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &memory);
-    vkBindBufferMemory(m_Device->GetVkDevice(), staging, memory, 0);
+    VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &memory));
+    VulkanDebug::CheckVkResult(vkBindBufferMemory(m_Device->GetVkDevice(), staging, memory, 0));
 
     void* mapped = nullptr;
-    vkMapMemory(m_Device->GetVkDevice(), memory, 0, vkDstDesc.Width * vkDstDesc.Height * GetFormatSize(vkDstDesc.Format), 0, &mapped);
+    VulkanDebug::CheckVkResult(
+        vkMapMemory(m_Device->GetVkDevice(), memory, 0, vkDstDesc.Width * vkDstDesc.Height * GetFormatSize(vkDstDesc.Format), 0, &mapped));
     memcpy(mapped, data, vkDstDesc.Width * vkDstDesc.Height * GetFormatSize(vkDstDesc.Format));
     vkUnmapMemory(m_Device->GetVkDevice(), memory);
 
@@ -356,19 +356,19 @@ void VulkanCommandQueue::EndFrame() {
 
 void VulkanCommandQueue::AcquireCommandBuffer() {
     m_CommandBuffer = m_CommandBufferPool->AcquireCommandBuffer();
-    vkResetCommandBuffer(m_CommandBuffer, 0);
+    VulkanDebug::CheckVkResult(vkResetCommandBuffer(m_CommandBuffer, 0));
 
     VkCommandBufferBeginInfo commandBufferBeginInfo = {
         .sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO,
         .flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT
     };
-    vkBeginCommandBuffer(m_CommandBuffer, &commandBufferBeginInfo);
+    VulkanDebug::CheckVkResult(vkBeginCommandBuffer(m_CommandBuffer, &commandBufferBeginInfo));
     m_CommandBufferNumber++;
 }
 
 void VulkanCommandQueue::SubmitCommandBuffer() {
     EndRendering();
-    vkEndCommandBuffer(m_CommandBuffer);
+    VulkanDebug::CheckVkResult(vkEndCommandBuffer(m_CommandBuffer));
 
     AddSignalSemaphore(m_Fence->GetVkSemaphore(), m_CommandBufferNumber);
 
@@ -392,7 +392,7 @@ void VulkanCommandQueue::SubmitCommandBuffer() {
         .signalSemaphoreCount = (uint32_t)m_SignalSemaphores.size(),
         .pSignalSemaphores = m_SignalSemaphores.data()
     };
-    vkQueueSubmit(m_Queue, 1, &submitInfo, nullptr);
+    VulkanDebug::CheckVkResult(vkQueueSubmit(m_Queue, 1, &submitInfo, nullptr));
 
     m_WaitSemaphores.clear();
     m_WaitSemaphoresValues.clear();

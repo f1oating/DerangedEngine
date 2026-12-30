@@ -3,13 +3,13 @@
 //
 
 #include "Backend/Vulkan/VulkanFence.h"
-#include "VulkanDevice.h"
+#include "Backend/Vulkan/VulkanDevice.h"
+#include "Backend/Vulkan/VulkanDebug.h"
 
 namespace vk {
 
-VulkanFence::VulkanFence(VulkanDevice* device) {
-    m_Device = device;
-
+VulkanFence::VulkanFence(VulkanDevice* device) :
+    m_Device(device) {
     VkSemaphoreTypeCreateInfo typeCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
         .semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE,
@@ -20,7 +20,8 @@ VulkanFence::VulkanFence(VulkanDevice* device) {
         .pNext = &typeCreateInfo
     };
 
-    VkResult res = vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_TimelineSemaphore);
+    VulkanDebug::CheckVkResult(
+        vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_TimelineSemaphore));
 }
 
 VulkanFence::~VulkanFence() {
@@ -31,7 +32,8 @@ VulkanFence::~VulkanFence() {
 
 uint64_t VulkanFence::GetCompletedValue() {
     uint64_t value;
-    vkGetSemaphoreCounterValue(m_Device->GetVkDevice(), m_TimelineSemaphore, &value);
+    VulkanDebug::CheckVkResult(vkGetSemaphoreCounterValue(m_Device->GetVkDevice(), m_TimelineSemaphore, &value));
+
     return value;
 }
 
@@ -42,7 +44,8 @@ void VulkanFence::Wait(uint64_t value) {
         .pSemaphores = &m_TimelineSemaphore,
         .pValues = &value
     };
-    vkWaitSemaphores(m_Device->GetVkDevice(), &semaphoreWaitInfo,UINT64_MAX);
+
+    VulkanDebug::CheckVkResult(vkWaitSemaphores(m_Device->GetVkDevice(), &semaphoreWaitInfo, UINT64_MAX));
 }
 
 } // vk

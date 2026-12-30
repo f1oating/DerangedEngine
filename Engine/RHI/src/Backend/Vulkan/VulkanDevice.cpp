@@ -7,25 +7,23 @@
 #include "Backend/Vulkan/VulkanSwapchain.h"
 #include "Backend/Vulkan/VulkanResource.h"
 #include "Backend/Vulkan/VulkanPipeline.h"
-#include "Debug.h"
-#include <algorithm>
-#include <sstream>
+#include "Backend/Vulkan/VulkanDebug.h"
 
 namespace vk {
 
-VulkanDevice::VulkanDevice(DeviceDesc desc) {
-    m_Desc = desc;
-
+VulkanDevice::VulkanDevice(DeviceDesc desc) :
+    m_Desc(desc) {
     CreateInstance();
     PickPhysicalDevice();
     FindQueueFamilyIndex();
     CreateLogicalDevice();
+
     m_RingBuffer = std::make_unique<VulkanRingBuffer>(m_Device, m_PhysicalDevice);
     m_Queue = new VulkanCommandQueue(m_QueueFamily.value(), this);
 }
 
 VulkanDevice::~VulkanDevice() {
-    vkDeviceWaitIdle(m_Device);
+    VulkanDebug::CheckVkResult(vkDeviceWaitIdle(m_Device));
     delete m_Queue;
     m_RingBuffer.reset();
     DestroyLogicalDevice();
@@ -101,18 +99,18 @@ void VulkanDevice::CreateInstance() {
     VkApplicationInfo appInfo = {
         .sType = VK_STRUCTURE_TYPE_APPLICATION_INFO,
         .pNext = nullptr,
-        .pApplicationName = "RHI",
+        .pApplicationName = "Vulkan",
         .applicationVersion = VK_MAKE_API_VERSION(1, 1, 0, 0),
         .pEngineName = "Deranged",
         .engineVersion = VK_MAKE_API_VERSION(1, 1, 0, 0),
         .apiVersion = VK_API_VERSION_1_3
     };
 
-    std::vector<const char*> layers = {
+    std::vector layers = {
         "VK_LAYER_KHRONOS_validation"
     };
 
-    std::vector<const char*> extensions = {
+    std::vector extensions = {
         "VK_KHR_surface",
     };
 
@@ -136,18 +134,18 @@ void VulkanDevice::CreateInstance() {
         .ppEnabledExtensionNames = extensions.data()
     };
 
-    VkResult res = vkCreateInstance(&createInfo, nullptr, &m_Instance);
+    VulkanDebug::CheckVkResult(vkCreateInstance(&createInfo, nullptr, &m_Instance));
     volkLoadInstance(m_Instance);
 
-    LogInstanceInfo(createInfo);
+    VulkanDebug::LogInstanceInfo(createInfo);
 }
 
 void VulkanDevice::PickPhysicalDevice() {
     uint32_t deviceCount = 0;
     std::vector<VkPhysicalDevice> physicalDevices;
-    vkEnumeratePhysicalDevices(m_Instance, &deviceCount, nullptr);
+    VulkanDebug::CheckVkResult(vkEnumeratePhysicalDevices(m_Instance, &deviceCount, nullptr));
     physicalDevices.resize(deviceCount);
-    vkEnumeratePhysicalDevices(m_Instance, &deviceCount, physicalDevices.data());
+    VulkanDebug::CheckVkResult(vkEnumeratePhysicalDevices(m_Instance, &deviceCount, physicalDevices.data()));
 
     for (uint32_t i = 0; i < deviceCount; i++) {
         VkPhysicalDeviceProperties props;
@@ -155,7 +153,7 @@ void VulkanDevice::PickPhysicalDevice() {
 
         if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
             m_PhysicalDevice = physicalDevices[i];
-            LogPhysDeviceInfo(props);
+            VulkanDebug::LogPhysDeviceInfo(props);
             break;
         }
     }
@@ -185,7 +183,7 @@ void VulkanDevice::CreateLogicalDevice() {
         .pQueuePriorities = &priority
     };
 
-    std::vector<const char*> extensions = {
+    std::vector extensions = {
         "VK_KHR_swapchain"
     };
 
@@ -217,7 +215,7 @@ void VulkanDevice::CreateLogicalDevice() {
         .pEnabledFeatures = &deviceFeatures
     };
 
-    VkResult res = vkCreateDevice(m_PhysicalDevice, &deviceInfo, nullptr, &m_Device);
+    VulkanDebug::CheckVkResult(vkCreateDevice(m_PhysicalDevice, &deviceInfo, nullptr, &m_Device));
 }
 
 void VulkanDevice::DestroyInstance() {
@@ -231,35 +229,5 @@ void VulkanDevice::DestroyLogicalDevice() {
         vkDestroyDevice(m_Device, nullptr);
     }
 }
-
-void VulkanDevice::LogInstanceInfo(const VkInstanceCreateInfo& instance) {
-    Debug::LogInfo("Instance Info:");
-    std::stringstream layers{};
-    std::ranges::for_each(instance.ppEnabledLayerNames,
-        instance.ppEnabledLayerNames + instance.enabledLayerCount, [&layers](const char* layer) {
-        layers << std::string(layer);
-        layers << ",";
-    });
-    Debug::LogInfo(std::format(
-        "\tLayers: [{0}]", layers.str()
-    ));
-    std::stringstream extensions{};
-    std::ranges::for_each(instance.ppEnabledExtensionNames,
-        instance.ppEnabledExtensionNames + instance.enabledExtensionCount, [&extensions](const char* extension) {
-        extensions << std::string(extension);
-        extensions << ",";
-    });
-    Debug::LogInfo(std::format(
-        "\tExtensions: [{0}]", extensions.str()
-    ));
-}
-
-void VulkanDevice::LogPhysDeviceInfo(const VkPhysicalDeviceProperties& props) {
-    Debug::LogInfo("Physical Device Info:");
-    Debug::LogInfo(std::format(
-        "\tName: {0}", props.deviceName
-    ));
-}
-
 
 } // vk

@@ -16,6 +16,8 @@ namespace vk {
 class VulkanDevice;
 
 class VulkanSwapchain : public Swapchain {
+    static constexpr uint32_t FRAMES_IN_FLIGHT = 3;
+
 public:
     VulkanSwapchain(SwapchainDesc desc, VulkanCommandQueue* queue, VulkanDevice* device);
     ~VulkanSwapchain() override;
@@ -34,12 +36,15 @@ private:
     void CheckQueueSupport();
     void CreateSwapchain();
     void CreateSync();
+    void CreateFence();
 
-    void DestroySync();
-    void DestroySwapchain();
     void DestroySurface();
+    void DestroySwapchain();
+    void DestroySync();
+    void DestroyFence();
 
-private:
+    void Recreate();
+
     VulkanDevice* m_Device = nullptr;
     VulkanCommandQueue* m_Queue = nullptr;
     SwapchainDesc m_Desc;
@@ -49,12 +54,13 @@ private:
 
     std::vector<VulkanTexture*> m_Textures;
 
-    VulkanFence* m_Fence = nullptr;
-    std::vector<uint64_t> m_FrameFenceValues;
     std::vector<VkSemaphore> m_AcquireSemaphores;
     std::vector<VkSemaphore> m_RenderSemaphores;
 
+    VulkanFence* m_Fence = nullptr;
     uint64_t m_FenceValue = 0;
+    std::vector<uint64_t> m_FrameFenceValues;
+
     uint64_t m_CurrentFrame = 0;
     uint32_t m_ImageIndex = 0;
 

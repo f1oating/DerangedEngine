@@ -6,12 +6,13 @@
 #include "Backend/Vulkan/VulkanDevice.h"
 #include <vector>
 #include <spirv_reflect.h>
-#include "Debug.h"
+#include "Backend/Vulkan/VulkanDebug.h"
 
 namespace vk {
 
-VulkanShaderResourceBinding::VulkanShaderResourceBinding(VulkanPipelineState* pipeline) {
-    m_Pipeline = pipeline;
+VulkanShaderResourceBinding::VulkanShaderResourceBinding(VulkanPipelineState* pipeline) :
+    m_Pipeline(pipeline) {
+
 }
 
 VulkanShaderResourceBinding::~VulkanShaderResourceBinding() {
@@ -51,9 +52,8 @@ void VulkanShaderResourceBinding::Set(std::string name, Sampler* sampler) {
     m_ImageInfos[name] = imageInfo;
 }
 
-VulkanPipelineState::VulkanPipelineState(const GraphicsPipelineDesc& desc, VulkanDevice* device) {
-    m_Device = device;
-
+VulkanPipelineState::VulkanPipelineState(const GraphicsPipelineDesc& desc, VulkanDevice* device) :
+    m_Device(device) {
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -84,9 +84,8 @@ VulkanPipelineState::VulkanPipelineState(const GraphicsPipelineDesc& desc, Vulka
     m_Type = PipelineType::Graphics;
 }
 
-VulkanPipelineState::VulkanPipelineState(const ComputePipelineDesc& desc, VulkanDevice* device) {
-    m_Device = device;
-
+VulkanPipelineState::VulkanPipelineState(const ComputePipelineDesc& desc, VulkanDevice* device) :
+    m_Device(device) {
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -175,8 +174,8 @@ void VulkanPipelineState::CreatePipelineLayout() {
         };
 
         VkDescriptorSetLayout layout = nullptr;
-        vkCreateDescriptorSetLayout(m_Device->GetVkDevice(), &descriptorSetLayoutCreateInfo,
-            nullptr, &layout);
+        VulkanDebug::CheckVkResult(
+            vkCreateDescriptorSetLayout(m_Device->GetVkDevice(), &descriptorSetLayoutCreateInfo, nullptr, &layout));
 
         layouts.push_back(layout);
         m_DescriptorSetLayouts[set] = layout;
@@ -187,7 +186,8 @@ void VulkanPipelineState::CreatePipelineLayout() {
         .setLayoutCount = (uint32_t)layouts.size(),
         .pSetLayouts = layouts.data()
     };
-    vkCreatePipelineLayout(m_Device->GetVkDevice(), &pipelineLayoutCreateInfo, nullptr, &m_Layout);
+    VulkanDebug::CheckVkResult(
+        vkCreatePipelineLayout(m_Device->GetVkDevice(), &pipelineLayoutCreateInfo, nullptr, &m_Layout));
 }
 
 void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &desc) {
@@ -204,7 +204,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
             .codeSize = desc.VertexShader.Size,
             .pCode = (uint32_t*)desc.VertexShader.Data,
         };
-        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &vertexShader);
+        VulkanDebug::CheckVkResult(
+            vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &vertexShader));
 
         VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -221,7 +222,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
             .codeSize = desc.HullShader.Size,
             .pCode = (uint32_t*)desc.HullShader.Data,
         };
-        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &hullShader);
+        VulkanDebug::CheckVkResult(
+            vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &hullShader));
 
         VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -238,7 +240,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
             .codeSize = desc.DomainShader.Size,
             .pCode = (uint32_t*)desc.DomainShader.Data,
         };
-        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &domainShader);
+        VulkanDebug::CheckVkResult(
+            vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &domainShader));
 
         VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -255,7 +258,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
             .codeSize = desc.GeometryShader.Size,
             .pCode = (uint32_t*)desc.GeometryShader.Data,
         };
-        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &geometryShader);
+        VulkanDebug::CheckVkResult(
+            vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &geometryShader));
 
         VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -272,7 +276,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
             .codeSize = desc.FragmentShader.Size,
             .pCode = (uint32_t*)desc.FragmentShader.Data,
         };
-        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &fragmentShader);
+        VulkanDebug::CheckVkResult(
+            vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &fragmentShader));
 
         VkPipelineShaderStageCreateInfo shaderStageCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -283,7 +288,7 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
         shaderStages.push_back(shaderStageCreateInfo);
     }
 
-    std::vector<VkDynamicState> dynamicState = {
+    std::vector dynamicState = {
         VK_DYNAMIC_STATE_VIEWPORT,
         VK_DYNAMIC_STATE_SCISSOR,
         VK_DYNAMIC_STATE_BLEND_CONSTANTS
@@ -447,8 +452,8 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
         .layout = m_Layout,
     };
 
-    vkCreateGraphicsPipelines(m_Device->GetVkDevice(), nullptr,
-        1, &graphicsPipelineCreateInfo, nullptr, &m_Pipeline);
+    VulkanDebug::CheckVkResult(vkCreateGraphicsPipelines(m_Device->GetVkDevice(), nullptr,
+        1, &graphicsPipelineCreateInfo, nullptr, &m_Pipeline));
 
     if (vertexShader) {
         vkDestroyShaderModule(m_Device->GetVkDevice(), vertexShader, nullptr);
@@ -479,7 +484,8 @@ void VulkanPipelineState::CreateComputePipeline(const ComputePipelineDesc& desc)
         .codeSize = desc.ComputeShader.Size,
         .pCode = (uint32_t*)desc.ComputeShader.Data,
     };
-    vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &computeShader);
+    VulkanDebug::CheckVkResult(
+        vkCreateShaderModule(m_Device->GetVkDevice(), &shaderModuleCreateInfo, nullptr, &computeShader));
 
     VkPipelineShaderStageCreateInfo shaderStage = {
         .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
@@ -493,7 +499,9 @@ void VulkanPipelineState::CreateComputePipeline(const ComputePipelineDesc& desc)
         .layout = m_Layout
     };
 
-    vkCreateComputePipelines(m_Device->GetVkDevice(), nullptr, 1, &computePipelineCreateInfo, nullptr, &m_Pipeline);
+    VulkanDebug::CheckVkResult(
+        vkCreateComputePipelines(m_Device->GetVkDevice(), nullptr,
+            1, &computePipelineCreateInfo, nullptr, &m_Pipeline));
 
     if (computeShader) {
         vkDestroyShaderModule(m_Device->GetVkDevice(), computeShader, nullptr);

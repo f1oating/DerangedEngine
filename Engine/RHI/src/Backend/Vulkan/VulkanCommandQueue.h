@@ -7,13 +7,12 @@
 
 #include <volk.h>
 #include "RHI/CommandQueue.h"
-#include "Backend/Vulkan/Internal/VulkanCommandBufferPool.h"
 #include <vector>
 #include "Backend/Vulkan/VulkanFence.h"
 #include "ReleaseManager.h"
+#include "Backend/Vulkan/VulkanAllocator.h"
 #include "Backend/Vulkan/VulkanPipeline.h"
 #include "Backend/Vulkan/VulkanResource.h"
-#include "Backend/Vulkan/Internal/VulkanDescriptorPool.h"
 #include <memory>
 
 namespace vk {

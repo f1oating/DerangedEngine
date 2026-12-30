@@ -9,7 +9,7 @@
 #include <optional>
 #include "RHI/Device.h"
 #include "Backend/Vulkan/VulkanCommandQueue.h"
-#include "Backend/Vulkan/Internal/VulkanRingBuffer.h"
+#include "Backend/Vulkan/VulkanAllocator.h"
 
 namespace vk {
 
@@ -48,9 +48,6 @@ private:
 
     void DestroyInstance();
     void DestroyLogicalDevice();
-
-    void LogInstanceInfo(const VkInstanceCreateInfo& instance);
-    void LogPhysDeviceInfo(const VkPhysicalDeviceProperties& props);
 
 private:
     DeviceDesc m_Desc;
