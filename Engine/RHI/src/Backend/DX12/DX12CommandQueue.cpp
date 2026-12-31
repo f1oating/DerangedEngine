@@ -47,6 +47,12 @@ DX12CommandQueue::~DX12CommandQueue() {
     }
 }
 
+void DX12CommandQueue::WaitIdle() {
+    Flush();
+    m_Fence->Wait(--m_CommandAllocatorNumber);
+    EndFrame();
+}
+
 void DX12CommandQueue::Wait(Fence* fence, uint64_t value) {
     DX12Fence* dxFence = static_cast<DX12Fence*>(fence);
     m_WaitFences.emplace_back(dxFence->GetDX12Fence(), value);

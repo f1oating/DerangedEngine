@@ -35,6 +35,7 @@ public:
 
 private:
     DX12Device* m_Device = nullptr;
+    bool m_IsSwapchain = false;
 
     TextureDesc m_Desc;
 

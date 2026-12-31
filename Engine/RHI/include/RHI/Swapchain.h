@@ -8,6 +8,8 @@
 #include "RHI/Resource.h"
 
 struct WindowInfo {
+    uint32_t Width;
+    uint32_t Height;
 #ifdef _WIN32
     void* Window;
     void* Instance;
@@ -33,10 +35,10 @@ class Swapchain {
 public:
     virtual ~Swapchain() = default;
 
-    virtual void Resize() = 0;
+    virtual void Resize(uint32_t width, uint32_t height) = 0;
+    virtual bool IsValid() = 0;
 
     virtual Texture* GetCurrentBackBuffer() = 0;
-    virtual SwapchainDesc GetDesc() = 0;
 
     virtual void Present() = 0;
 

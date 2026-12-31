@@ -8,7 +8,11 @@
 RenderSystem::RenderSystem(Device* device, WindowInfo windowInfo) {
     m_Device = device;
     m_Queue = m_Device->GetCommandQueue();
-    m_Swapchain = m_Device->CreateSwapchain({ windowInfo });
+
+    SwapchainDesc swapchainDesc = {
+        .Window = windowInfo
+    };
+    m_Swapchain = m_Device->CreateSwapchain(swapchainDesc);
 
     m_MeshRenderer = new MeshRenderer(m_Device);
     m_TerrainRenderer = new TerrainRenderer(m_Device);
@@ -25,7 +29,16 @@ RenderSystem::~RenderSystem() {
     if (m_PostEffectRenderer) delete m_PostEffectRenderer;
 }
 
+void RenderSystem::OnWindowResize(uint32_t width, uint32_t height) {
+    m_Swapchain->Resize(width, height);
+}
+
 void RenderSystem::Update(double elapsed, double delta) {
+    if (!m_Swapchain->IsValid()) {
+        m_Models.clear();
+        return;
+    }
+
     Texture* backBuffer = m_Swapchain->GetCurrentBackBuffer();
     TextureDesc backBufferDesc = backBuffer->GetDesc();
 

@@ -15,6 +15,8 @@ public:
     RenderSystem(Device* device, WindowInfo windowInfo);
     ~RenderSystem();
 
+    void OnWindowResize(uint32_t width, uint32_t height);
+
     void Update(double elapsed, double delta);
 
     void SetCamera(Camera* camera) { m_Camera = camera; }

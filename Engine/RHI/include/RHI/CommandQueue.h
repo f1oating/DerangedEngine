@@ -30,6 +30,8 @@ class CommandQueue {
 public:
     virtual ~CommandQueue() = default;
 
+    virtual void WaitIdle() = 0;
+
     virtual void Wait(Fence* fence, uint64_t value) = 0;
     virtual void Signal(Fence* fence, uint64_t value) = 0;
 

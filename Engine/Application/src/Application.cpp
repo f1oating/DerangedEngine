@@ -25,7 +25,10 @@ Application::Application() {
 
     DeviceDesc deviceDesc{};
 
-    WindowInfo windowInfo{};
+    WindowInfo windowInfo{
+        .Width = 800,
+        .Height = 600
+    };
 #ifdef _WIN32
     windowInfo.Window = glfwGetWin32Window(m_Window);
     windowInfo.Instance = GetModuleHandle(nullptr);
@@ -188,5 +191,6 @@ void Application::CheckWindowResized() {
         m_WindowWidth = newWidth;
         m_WindowHeight = newHeight;
         m_Camera.ProcessResize(m_WindowWidth, m_WindowHeight);
+        m_RenderSystem->OnWindowResize(m_WindowWidth, m_WindowHeight);
     }
 }

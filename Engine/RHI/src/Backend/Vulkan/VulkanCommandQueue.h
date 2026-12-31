@@ -24,6 +24,8 @@ public:
     VulkanCommandQueue(uint32_t queueIndex, VulkanDevice* device);
     ~VulkanCommandQueue() override;
 
+    void WaitIdle() override;
+
     void Wait(Fence* fence, uint64_t value) override;
     void Signal(Fence* fence, uint64_t value) override;
 

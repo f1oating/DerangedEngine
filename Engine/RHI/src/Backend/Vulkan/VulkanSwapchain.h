@@ -19,21 +19,23 @@ class VulkanSwapchain : public Swapchain {
     static constexpr uint32_t FRAMES_IN_FLIGHT = 3;
 
 public:
-    VulkanSwapchain(SwapchainDesc desc, VulkanCommandQueue* queue, VulkanDevice* device);
+    VulkanSwapchain(const SwapchainDesc& desc, VulkanCommandQueue* queue, VulkanDevice* device);
     ~VulkanSwapchain() override;
 
-    void Resize() override;
+    void Resize(uint32_t width, uint32_t height) override;
+    bool IsValid() override;
 
     Texture* GetCurrentBackBuffer() override;
-    SwapchainDesc GetDesc() override;
 
     void Present() override;
 
 private:
     void AcquireImage();
 
-    void CreateSurface();
+    void UpdateSwapchainImages();
     void CheckQueueSupport();
+
+    void CreateSurface();
     void CreateSwapchain();
     void CreateSync();
     void CreateFence();
@@ -43,14 +45,16 @@ private:
     void DestroySync();
     void DestroyFence();
 
-    void Recreate();
-
     VulkanDevice* m_Device = nullptr;
     VulkanCommandQueue* m_Queue = nullptr;
     SwapchainDesc m_Desc;
 
     VkSurfaceKHR m_Surface = nullptr;
     VkSwapchainKHR m_SwapChain = nullptr;
+
+    bool m_IsValid = true;
+    uint32_t m_CurrentWidth = 0;
+    uint32_t m_CurrentHeight = 0;
 
     std::vector<VulkanTexture*> m_Textures;
 

@@ -25,6 +25,11 @@ add_subdirectory(thirdparty/volk)
 
 add_library(RHI SHARED ${SOURCES_CORE} ${SOURCES_VULKAN} ${SOURCES_DX12})
 
+target_compile_definitions(RHI
+    PRIVATE
+        $<$<PLATFORM_ID:Windows>:NOMINMAX>
+)
+
 target_include_directories(RHI
     PUBLIC
         include

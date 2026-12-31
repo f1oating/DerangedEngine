@@ -28,6 +28,12 @@ VulkanCommandQueue::~VulkanCommandQueue() {
     m_CommandBufferPool.reset();
 }
 
+void VulkanCommandQueue::WaitIdle() {
+    Flush();
+    vkQueueWaitIdle(m_Queue);
+    EndFrame();
+}
+
 void VulkanCommandQueue::Wait(Fence* fence, uint64_t value) {
     VulkanFence* vulkanFence = static_cast<VulkanFence*>(fence);
     AddWaitSemaphore(vulkanFence->GetVkSemaphore(), value);

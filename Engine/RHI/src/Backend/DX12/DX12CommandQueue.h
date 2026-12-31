@@ -23,6 +23,8 @@ public:
     DX12CommandQueue(DX12Device* device);
     ~DX12CommandQueue() override;
 
+    void WaitIdle() override;
+
     void Wait(Fence* fence, uint64_t value) override;
     void Signal(Fence* fence, uint64_t value) override;
 

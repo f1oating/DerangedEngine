@@ -9,8 +9,12 @@
 
 namespace vk {
 
-VulkanSwapchain::VulkanSwapchain(SwapchainDesc desc, VulkanCommandQueue* queue, VulkanDevice* device) :
-    m_Device(device), m_Queue(queue), m_Desc(desc) {
+VulkanSwapchain::VulkanSwapchain(const SwapchainDesc& desc, VulkanCommandQueue* queue, VulkanDevice* device) :
+    m_Device(device), m_Queue(queue), m_Desc(desc), m_CurrentWidth(desc.Window.Width),
+    m_CurrentHeight(desc.Window.Height) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+    VulkanDebug::Assert(queue, "Queue cannot be nullptr");
+
     CreateSurface();
     CheckQueueSupport();
     CreateSwapchain();
@@ -23,28 +27,44 @@ VulkanSwapchain::VulkanSwapchain(SwapchainDesc desc, VulkanCommandQueue* queue, 
 }
 
 VulkanSwapchain::~VulkanSwapchain() {
-    VulkanDebug::CheckVkResult(vkDeviceWaitIdle(m_Device->GetVkDevice()));
+    m_Queue->WaitIdle();
     DestroyFence();
     DestroySync();
     DestroySwapchain();
     DestroySurface();
 }
 
-void VulkanSwapchain::Resize() {
-    m_Queue->Flush();
-    Recreate();
-    AcquireImage();
+void VulkanSwapchain::Resize(uint32_t width, uint32_t height) {
+    m_IsValid = width > 0 && height > 0;
+    if (!m_IsValid) {
+        VulkanDebug::LogInfo("Swapchain width or height less then 1, means its no longer valid for use");
+        return;
+    }
+
+    if (m_CurrentWidth != width || m_CurrentHeight != height) {
+        m_CurrentWidth = width;
+        m_CurrentHeight = height;
+
+        m_Queue->WaitIdle();
+        DestroySync();
+        DestroySwapchain();
+        CreateSwapchain();
+        CreateSync();
+        AcquireImage();
+    }
+}
+
+bool VulkanSwapchain::IsValid() {
+    return m_IsValid;
 }
 
 Texture* VulkanSwapchain::GetCurrentBackBuffer() {
-    return m_Textures[m_ImageIndex];
-}
-
-SwapchainDesc VulkanSwapchain::GetDesc() {
-    return m_Desc;
+    return m_IsValid ? m_Textures[m_ImageIndex] : nullptr;
 }
 
 void VulkanSwapchain::Present() {
+    if (!m_IsValid) return;
+
     m_FrameFenceValues[m_CurrentFrame] = ++m_FenceValue;
 
     m_Queue->AddSignalSemaphore(m_RenderSemaphores[m_ImageIndex]);
@@ -59,31 +79,55 @@ void VulkanSwapchain::Present() {
         .pSwapchains = &m_SwapChain,
         .pImageIndices = &m_ImageIndex
     };
-    VkResult res = vkQueuePresentKHR(m_Queue->GetVkQueue(), &presentInfo);
-
-    if (res == VK_ERROR_OUT_OF_DATE_KHR) {
-        Recreate();
-    } else {
-        VulkanDebug::CheckVkResult(res);
-    }
+    VulkanDebug::CheckVkResult(vkQueuePresentKHR(m_Queue->GetVkQueue(), &presentInfo));
 
     m_CurrentFrame = (m_CurrentFrame + 1) % FRAMES_IN_FLIGHT;
     m_Fence->Wait(m_FrameFenceValues[m_CurrentFrame]);
+
     AcquireImage();
 }
 
 void VulkanSwapchain::AcquireImage() {
-    VkResult res = vkAcquireNextImageKHR(m_Device->GetVkDevice(), m_SwapChain,
-        UINT64_MAX, m_AcquireSemaphores[m_CurrentFrame], nullptr, &m_ImageIndex);
-
-    if (res == VK_ERROR_OUT_OF_DATE_KHR) {
-        Recreate();
-        AcquireImage();
-        return;
-    }
-    VulkanDebug::CheckVkResult(res);
+    VulkanDebug::CheckVkResult(
+        vkAcquireNextImageKHR(m_Device->GetVkDevice(), m_SwapChain,
+        UINT64_MAX, m_AcquireSemaphores[m_CurrentFrame], nullptr, &m_ImageIndex));
 
     m_Queue->AddWaitSemaphore(m_AcquireSemaphores[m_CurrentFrame]);
+}
+
+void VulkanSwapchain::UpdateSwapchainImages() {
+    uint32_t imageCount;
+    std::vector<VkImage> swapchainImages;
+
+    VulkanDebug::CheckVkResult(
+        vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, nullptr));
+
+    swapchainImages.resize(imageCount);
+
+    VulkanDebug::CheckVkResult(
+        vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, swapchainImages.data()));
+
+    m_Textures.resize(imageCount);
+    for (int i = 0; i < imageCount; i++) {
+        TextureDesc desc = {
+            .Width = m_CurrentWidth,
+            .Height = m_CurrentHeight,
+            .MipLevels = 1,
+            .ArrayLayers = 1,
+            .Samples = 1,
+            .Format = TextureFormat::B8G8R8A8_UNORM,
+            .BindFlags = TEXTURE_BIND_RENDER_TARGET || TEXTURE_BIND_TRANSFER_DST
+        };
+        VulkanDebug::Assert(swapchainImages[i], "Swapchain image is nullptr");
+        m_Textures[i] = new VulkanTexture(desc, m_Device, swapchainImages[i]);
+    }
+}
+
+void VulkanSwapchain::CheckQueueSupport() {
+    VkBool32 support;
+    VulkanDebug::CheckVkResult(vkGetPhysicalDeviceSurfaceSupportKHR(m_Device->GetVkPhysicalDevice(),
+        m_Queue->GetQueueFamilyIndex(), m_Surface, &support));
+    VulkanDebug::Assert(support, "Queue dont support this Surface");
 }
 
 void VulkanSwapchain::CreateSurface() {
@@ -95,6 +139,7 @@ void VulkanSwapchain::CreateSurface() {
     };
     VulkanDebug::CheckVkResult(
         vkCreateWin32SurfaceKHR(m_Device->GetVkInstance(), &createInfo, nullptr, &m_Surface));
+    VulkanDebug::Assert(m_Surface, "Failed to create Surface");
 #else
     if (m_Device->GetDesc().WindowProtocol == DisplayServerProtocol::DISPLAY_SERVER_PROTOCOL_WAYLAND) {
         VkWaylandSurfaceCreateInfoKHR waylandCreateInfo = {
@@ -104,6 +149,7 @@ void VulkanSwapchain::CreateSurface() {
         };
         VulkanDebug::CheckVkResult(
             vkCreateWaylandSurfaceKHR(m_Device->GetVkInstance(), &waylandCreateInfo, nullptr, &m_Surface));
+        VulkanDebug::Assert(m_Surface, "Failed to create Surface");
     } else {
         VkXcbSurfaceCreateInfoKHR xcbCreateInfo = {
             .sType = VK_STRUCTURE_TYPE_XCB_SURFACE_CREATE_INFO_KHR,
@@ -112,17 +158,14 @@ void VulkanSwapchain::CreateSurface() {
         };
         VulkanDebug::CheckVkResult(
             vkCreateXcbSurfaceKHR(m_Device->GetVkInstance(), &xcbCreateInfo, nullptr, &m_Surface));
+        VulkanDebug::Assert(m_Surface, "Failed to create Surface");
     }
 #endif
 }
 
-void VulkanSwapchain::CheckQueueSupport() {
-    VkBool32 support;
-    VulkanDebug::CheckVkResult(vkGetPhysicalDeviceSurfaceSupportKHR(m_Device->GetVkPhysicalDevice(),
-        m_Queue->GetQueueFamilyIndex(), m_Surface, &support));
-}
-
 void VulkanSwapchain::CreateSwapchain() {
+    VulkanDebug::Assert(m_CurrentWidth > 0 || m_CurrentHeight > 0, "Swapchain width or height less then 1");
+
     VkSurfaceCapabilitiesKHR surfaceCapabilities;
     VulkanDebug::CheckVkResult(
         vkGetPhysicalDeviceSurfaceCapabilitiesKHR(m_Device->GetVkPhysicalDevice(), m_Surface, &surfaceCapabilities));
@@ -153,7 +196,7 @@ void VulkanSwapchain::CreateSwapchain() {
         .minImageCount = surfaceCapabilities.minImageCount,
         .imageFormat = surfaceFormats[surfaceFormatIndex].format,
         .imageColorSpace = surfaceFormats[surfaceFormatIndex].colorSpace,
-        .imageExtent = surfaceCapabilities.currentExtent,
+        .imageExtent = { m_CurrentWidth, m_CurrentHeight },
         .imageArrayLayers = 1,
         .imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
         .imageSharingMode = VK_SHARING_MODE_EXCLUSIVE,
@@ -165,31 +208,9 @@ void VulkanSwapchain::CreateSwapchain() {
 
     VulkanDebug::CheckVkResult(
         vkCreateSwapchainKHR(m_Device->GetVkDevice(), &swapchainCreateInfo, nullptr, &m_SwapChain));
+    VulkanDebug::Assert(m_SwapChain, "Failed to create Swapchain");
 
-    uint32_t imageCount;
-    std::vector<VkImage> swapchainImages;
-
-    VulkanDebug::CheckVkResult(
-        vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, nullptr));
-
-    swapchainImages.resize(imageCount);
-
-    VulkanDebug::CheckVkResult(
-        vkGetSwapchainImagesKHR(m_Device->GetVkDevice(), m_SwapChain, &imageCount, swapchainImages.data()));
-
-    m_Textures.resize(imageCount);
-    for (int i = 0; i < imageCount; i++) {
-        TextureDesc desc = {
-            .Width = surfaceCapabilities.currentExtent.width,
-            .Height = surfaceCapabilities.currentExtent.height,
-            .MipLevels = 1,
-            .ArrayLayers = 1,
-            .Samples = 1,
-            .Format = TextureFormat::B8G8R8A8_UNORM,
-            .BindFlags = TEXTURE_BIND_RENDER_TARGET || TEXTURE_BIND_TRANSFER_DST
-        };
-        m_Textures[i] = new VulkanTexture(desc, m_Device, swapchainImages[i]);
-    }
+    UpdateSwapchainImages();
 }
 
 void VulkanSwapchain::CreateSync() {
@@ -200,11 +221,13 @@ void VulkanSwapchain::CreateSync() {
     for (size_t i = 0; i < FRAMES_IN_FLIGHT; i++) {
         VulkanDebug::CheckVkResult(
             vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_AcquireSemaphores[i]));
+        VulkanDebug::Assert(m_AcquireSemaphores[i], "Failed to create AcquireSemaphore");
     }
     m_RenderSemaphores.resize(m_Textures.size());
     for (size_t i = 0; i < m_RenderSemaphores.size(); i++) {
         VulkanDebug::CheckVkResult(
             vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_RenderSemaphores[i]));
+        VulkanDebug::Assert(m_RenderSemaphores[i], "Failed to create RenderSemaphore");
     }
 }
 
@@ -248,14 +271,6 @@ void VulkanSwapchain::DestroyFence() {
     if (m_Fence) {
         delete m_Fence;
     }
-}
-
-void VulkanSwapchain::Recreate() {
-    VulkanDebug::CheckVkResult(vkDeviceWaitIdle(m_Device->GetVkDevice()));
-    DestroySync();
-    DestroySwapchain();
-    CreateSwapchain();
-    CreateSync();
 }
 
 } // vk

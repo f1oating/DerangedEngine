@@ -33,7 +33,7 @@ DX12Texture::DX12Texture(TextureDesc desc, DX12Device* device) :
 }
 
 DX12Texture::DX12Texture(TextureDesc desc, ID3D12Resource* res, DX12Device* device) :
-    m_Device(device), m_Desc(desc), m_Resource(res) {
+    m_Device(device), m_Desc(desc), m_Resource(res), m_IsSwapchain(true) {
 
 }
 
@@ -50,7 +50,12 @@ DX12Texture::~DX12Texture() {
     if (m_UAV) {
         delete m_UAV;
     }
-    m_Device->ReleaseResource(new TextureReleaseResource(m_Resource));
+
+    if (!m_IsSwapchain) {
+        m_Device->ReleaseResource(new TextureReleaseResource(m_Resource));
+    } else {
+        m_Resource->Release();
+    }
 }
 
 TextureView* DX12Texture::GetRTV() {
