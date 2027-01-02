@@ -16,6 +16,9 @@ jobs:
 
       - uses: actions/checkout@v4
 
+      - name: Set working directory
+        run: cd ./Documentation
+
       - name: Install mkdocs with material theme
         run: |
           pip install mkdocs
