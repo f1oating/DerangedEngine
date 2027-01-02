@@ -10,6 +10,8 @@ namespace dx {
 
 DX12Texture::DX12Texture(TextureDesc desc, DX12Device* device) :
     m_Device(device), m_Desc(desc) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     D3D12_HEAP_PROPERTIES heapProps = {
         .Type = D3D12_HEAP_TYPE_DEFAULT
     };
@@ -30,11 +32,13 @@ DX12Texture::DX12Texture(TextureDesc desc, DX12Device* device) :
         m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE,
         &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, nullptr, 0,
         nullptr, IID_PPV_ARGS(&m_Resource)));
+    DX12Debug::Assert(m_Resource, "Failed to create Texture");
 }
 
 DX12Texture::DX12Texture(TextureDesc desc, ID3D12Resource* res, DX12Device* device) :
     m_Device(device), m_Desc(desc), m_Resource(res), m_IsSwapchain(true) {
-
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+    DX12Debug::Assert(res, "Texture cannot be nullptr");
 }
 
 DX12Texture::~DX12Texture() {
@@ -108,6 +112,9 @@ TextureDesc DX12Texture::GetDesc() {
 
 DX12TextureView::DX12TextureView(TextureViewDesc desc, DX12Device* device) :
     m_Device(device), m_Desc(desc) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+    DX12Debug::Assert(desc.Tex, "Texture cannot be nullptr");
+
     switch (m_Desc.Type) {
         case TextureViewType::RTV:
             CreateRTV();
@@ -188,6 +195,7 @@ void DX12TextureView::CreateRTV() {
     }
 
     m_Device->GetDX12Device()->CreateRenderTargetView(dxTex->GetDX12Resource(), &rtvDesc, m_Allocation.GetCPUHandle(0));
+    DX12Debug::Assert(!m_Allocation.IsNull(), "Failed to create TextureView");
 }
 
 void DX12TextureView::CreateDSV() {
@@ -224,6 +232,7 @@ void DX12TextureView::CreateDSV() {
     }
 
     m_Device->GetDX12Device()->CreateDepthStencilView(dxTex->GetDX12Resource(), &dsvDesc, m_Allocation.GetCPUHandle(0));
+    DX12Debug::Assert(!m_Allocation.IsNull(), "Failed to create TextureView");
 }
 
 void DX12TextureView::CreateSRV() {
@@ -289,7 +298,9 @@ void DX12TextureView::CreateSRV() {
         };
     }
 
-    m_Device->GetDX12Device()->CreateShaderResourceView(dxTex->GetDX12Resource(), &srvDesc, m_Allocation.GetCPUHandle(0));
+    m_Device->GetDX12Device()->CreateShaderResourceView(
+        dxTex->GetDX12Resource(), &srvDesc, m_Allocation.GetCPUHandle(0));
+    DX12Debug::Assert(!m_Allocation.IsNull(), "Failed to create TextureView");
 }
 
 void DX12TextureView::CreateUAV() {
@@ -331,11 +342,15 @@ void DX12TextureView::CreateUAV() {
         };
     }
 
-    m_Device->GetDX12Device()->CreateUnorderedAccessView(dxTex->GetDX12Resource(), nullptr, &uavDesc, m_Allocation.GetCPUHandle(0));
+    m_Device->GetDX12Device()->CreateUnorderedAccessView(
+        dxTex->GetDX12Resource(), nullptr, &uavDesc, m_Allocation.GetCPUHandle(0));
+    DX12Debug::Assert(!m_Allocation.IsNull(), "Failed to create TextureView");
 }
 
 DX12Buffer::DX12Buffer(BufferDesc desc, DX12Device* device) :
     m_Device(device), m_Desc(desc) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     CreateResource();
 }
 
@@ -372,6 +387,7 @@ void DX12Buffer::CreateResource() {
         DX12Debug::CheckHRESULT(
             m_Device->GetDX12Device()->CreatePlacedResource2(m_Device->GetRingBuffer()->GetDX12Heap(), 0,
             &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr, 0, nullptr, IID_PPV_ARGS(&m_Resource)));
+        DX12Debug::Assert(m_Resource, "Failed to create buffer");
         DX12Debug::CheckHRESULT(m_Resource->Map(0, nullptr, &m_Mapped));
         return;
     }
@@ -384,10 +400,13 @@ void DX12Buffer::CreateResource() {
         m_Device->GetDX12Device()->CreateCommittedResource3(&heapProps, D3D12_HEAP_FLAG_NONE,
         &resourceDesc, D3D12_BARRIER_LAYOUT_UNDEFINED, nullptr,
         nullptr, 0, nullptr, IID_PPV_ARGS(&m_Resource)));
+    DX12Debug::Assert(m_Resource, "Failed to create Buffer");
 }
 
 DX12Sampler::DX12Sampler(SamplerDesc desc, DX12Device* device) :
     m_Device(device), m_Desc(desc) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     m_Allocation = m_Device->GetSamplerAllocator()->Allocate(1);
 
     DX12BorderColor border = ToDX12BorderColor(m_Desc.Border);
@@ -406,6 +425,7 @@ DX12Sampler::DX12Sampler(SamplerDesc desc, DX12Device* device) :
     };
 
     m_Device->GetDX12Device()->CreateSampler(&samplerDesc, m_Allocation.GetCPUHandle(0));
+    DX12Debug::Assert(!m_Allocation.IsNull(), "Failed to create Sampler");
 }
 
 DX12Sampler::~DX12Sampler() {

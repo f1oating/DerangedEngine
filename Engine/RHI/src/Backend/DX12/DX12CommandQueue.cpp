@@ -12,9 +12,13 @@ namespace dx {
 
 DX12CommandQueue::DX12CommandQueue(DX12Device* device) :
     m_Device(device) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     D3D12_COMMAND_QUEUE_DESC queueDesc = {};
     DX12Debug::CheckHRESULT(
         m_Device->GetDX12Device()->CreateCommandQueue(&queueDesc, IID_PPV_ARGS(&m_Queue)));
+    DX12Debug::Assert(m_Queue, "Failed to create CommandQueue");
+
     m_CommandAllocatorPool = std::make_unique<DX12CommandAllocatorPool>(m_Device->GetDX12Device());
     m_Heap = std::make_unique<DescriptorHeap>(m_Device->GetDX12Device(), D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
         128, true);
@@ -25,6 +29,7 @@ DX12CommandQueue::DX12CommandQueue(DX12Device* device) :
     DX12Debug::CheckHRESULT(
         m_Device->GetDX12Device()->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT,
         D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_CommandList)));
+    DX12Debug::Assert(m_CommandList, "Failed to create CommandList");
 
     AcquireCommandAllocator();
 }
@@ -54,16 +59,22 @@ void DX12CommandQueue::WaitIdle() {
 }
 
 void DX12CommandQueue::Wait(Fence* fence, uint64_t value) {
+    DX12Debug::Assert(fence, "Fence cannot be nullptr");
+
     DX12Fence* dxFence = static_cast<DX12Fence*>(fence);
     m_WaitFences.emplace_back(dxFence->GetDX12Fence(), value);
 }
 
 void DX12CommandQueue::Signal(Fence* fence, uint64_t value) {
+    DX12Debug::Assert(fence, "Fence cannot be nullptr");
+
     DX12Fence* dxFence = static_cast<DX12Fence*>(fence);
     m_SignalFences.emplace_back(dxFence->GetDX12Fence(), value);
 }
 
 void DX12CommandQueue::SetGraphicsPipelineState(PipelineState* graphicsPipelineState) {
+    DX12Debug::Assert(graphicsPipelineState, "PipelineState cannot be nullptr");
+
     DX12PipelineState* dxGraphicsPipelineState = static_cast<DX12PipelineState*>(graphicsPipelineState);
 
     m_GraphicsPipeline = dxGraphicsPipelineState;
@@ -71,6 +82,8 @@ void DX12CommandQueue::SetGraphicsPipelineState(PipelineState* graphicsPipelineS
 }
 
 void DX12CommandQueue::SetComputePipelineState(PipelineState* computePipelineState) {
+    DX12Debug::Assert(computePipelineState, "PipelineState cannot be nullptr");
+
     DX12PipelineState* dxComputePipelineState = static_cast<DX12PipelineState*>(computePipelineState);
 
     m_ComputePipeline = dxComputePipelineState;
@@ -90,12 +103,15 @@ void DX12CommandQueue::SetScissor(Scissor scissor) {
 void DX12CommandQueue::SetRenderTargets(std::vector<TextureView*> rtvs) {
     m_RTVs.resize(rtvs.size());
     for (int i = 0; i < rtvs.size(); i++) {
+        DX12Debug::Assert(rtvs[i], "RTV cannot be nullptr");
         m_RTVs[i] = static_cast<DX12TextureView*>(rtvs[i]);
     }
     m_RenderAttachmentsBound = false;
 }
 
-void DX12CommandQueue::SetDepthStencil(TextureView *dsv) {
+void DX12CommandQueue::SetDepthStencil(TextureView* dsv) {
+    DX12Debug::Assert(dsv, "DSV cannot be nullptr");
+
     m_DSV = static_cast<DX12TextureView*>(dsv);
     m_RenderAttachmentsBound = false;
 }
@@ -115,16 +131,22 @@ void DX12CommandQueue::ClearDepthStencil(float depth, uint8_t stencil) {
 }
 
 void DX12CommandQueue::SetVertexBuffer(Buffer* buffer) {
+    DX12Debug::Assert(buffer, "Buffer cannot be nullptr");
+
     m_VertexBuffer = static_cast<DX12Buffer*>(buffer);
     m_VertexBufferBound = false;
 }
 
 void DX12CommandQueue::SetIndexBuffer(Buffer* buffer) {
+    DX12Debug::Assert(buffer, "Buffer cannot be nullptr");
+
     m_IndexBuffer = static_cast<DX12Buffer*>(buffer);
     m_IndexBufferBound = false;
 }
 
 void DX12CommandQueue::SetShaderResources(ShaderResourceBinding* shaderResources, bool graphics) {
+    DX12Debug::Assert(shaderResources, "ShaderResourceBinding cannot be nullptr");
+
     DX12ShaderResourceBinding* dxShaderResourceBinding = static_cast<DX12ShaderResourceBinding*>(shaderResources);
 
     if (graphics) {
@@ -184,6 +206,8 @@ void DX12CommandQueue::Barrier(uint32_t srcStage, uint32_t dstStage,
     std::vector<D3D12_BUFFER_BARRIER> bufferBarriers;
 
     for (int i = 0; i < texBarriers.size(); i++) {
+        DX12Debug::Assert(texBarriers[i].Tex, "Texture cannot be nullptr");
+
         DX12Texture* dxTexture = static_cast<DX12Texture*>(texBarriers[i].Tex);
 
         D3D12_BARRIER_SUBRESOURCE_RANGE range = {
@@ -211,6 +235,8 @@ void DX12CommandQueue::Barrier(uint32_t srcStage, uint32_t dstStage,
     }
 
     for (int i = 0; i < bufBarriers.size(); i++) {
+        DX12Debug::Assert(bufBarriers[i].Buf, "Buffer cannot be nullptr");
+
         DX12Buffer* dxBuffer = static_cast<DX12Buffer*>(bufBarriers[i].Buf);
 
         D3D12_BARRIER_SUBRESOURCE_RANGE range = {
@@ -248,6 +274,8 @@ void DX12CommandQueue::Barrier(uint32_t srcStage, uint32_t dstStage,
 }
 
 void DX12CommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
+    DX12Debug::Assert(dst, "Buffer cannot be nullptr");
+
     DX12Buffer* dxDst = static_cast<DX12Buffer*>(dst);
 
     ID3D12Resource* src = nullptr;
@@ -281,6 +309,8 @@ void DX12CommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
 }
 
 void DX12CommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubresourceLayers subresource) {
+    DX12Debug::Assert(dst, "Texture cannot be nullptr");
+
     DX12Texture* dxDst = static_cast<DX12Texture*>(dst);
 
     D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint = {};
@@ -337,6 +367,9 @@ void DX12CommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubresourc
 }
 
 void DX12CommandQueue::CopyToTexture(Texture* dst, Texture* src, TextureSubresourceLayers subresource) {
+    DX12Debug::Assert(dst, "Texture cannot be nullptr");
+    DX12Debug::Assert(src, "Texture cannot be nullptr");
+
     DX12Texture* dxDst = static_cast<DX12Texture*>(dst);
     DX12Texture* dxSrc = static_cast<DX12Texture*>(src);
 

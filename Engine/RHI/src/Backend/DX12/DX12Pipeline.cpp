@@ -14,7 +14,7 @@ namespace dx {
 
 DX12ShaderResourceBinding::DX12ShaderResourceBinding(DX12PipelineState* pipeline) :
     m_Pipeline(pipeline) {
-    
+    DX12Debug::Assert(pipeline, "Pipeline cannot be nullptr");
 }
 
 DX12ShaderResourceBinding::~DX12ShaderResourceBinding() {
@@ -22,6 +22,8 @@ DX12ShaderResourceBinding::~DX12ShaderResourceBinding() {
 }
 
 void DX12ShaderResourceBinding::Set(std::string name, Buffer* buffer) {
+    DX12Debug::Assert(buffer, "Buffer cannot be nullptr");
+
     DX12Buffer* dxBuffer = static_cast<DX12Buffer*>(buffer);
 
     m_CBVs[name] = {
@@ -31,12 +33,16 @@ void DX12ShaderResourceBinding::Set(std::string name, Buffer* buffer) {
 }
 
 void DX12ShaderResourceBinding::Set(std::string name, TextureView* textureView) {
+    DX12Debug::Assert(textureView, "TextureView cannot be nullptr");
+
     DX12TextureView* dxTextureView = static_cast<DX12TextureView*>(textureView);
 
     m_Allocations[name] = dxTextureView->GetAllocation();
 }
 
 void DX12ShaderResourceBinding::Set(std::string name, Sampler* sampler) {
+    DX12Debug::Assert(sampler, "Sampler cannot be nullptr");
+
     DX12Sampler* dxSampler = static_cast<DX12Sampler*>(sampler);
 
     m_Allocations[name] = dxSampler->GetAllocation();
@@ -44,6 +50,8 @@ void DX12ShaderResourceBinding::Set(std::string name, Sampler* sampler) {
 
 DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Device* device) :
     m_Device(device) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -77,6 +85,8 @@ DX12PipelineState::DX12PipelineState(const GraphicsPipelineDesc& desc, DX12Devic
 
 DX12PipelineState::DX12PipelineState(const ComputePipelineDesc& desc, DX12Device* device) :
     m_Device(device) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -217,6 +227,7 @@ void DX12PipelineState::CreateRootSignature() {
     DX12Debug::CheckHRESULT(
         m_Device->GetDX12Device()->CreateRootSignature(0, serializedSignature->GetBufferPointer(),
         serializedSignature->GetBufferSize(), IID_PPV_ARGS(&m_RootSignature)));
+    DX12Debug::Assert(m_RootSignature, "Failed to create RootSignature");
 }
 
 void DX12PipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) {
@@ -330,6 +341,7 @@ void DX12PipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc& desc)
     DX12Debug::CheckHRESULT(
         m_Device->GetDX12Device()->CreateGraphicsPipelineState(&graphicsPipelineStateDesc,
             IID_PPV_ARGS(&m_PipelineState)));
+    DX12Debug::Assert(m_PipelineState, "Failed to create Pipeline");
 }
 
 void DX12PipelineState::CreateComputePipeline(const ComputePipelineDesc& desc) {
@@ -341,6 +353,7 @@ void DX12PipelineState::CreateComputePipeline(const ComputePipelineDesc& desc) {
     DX12Debug::CheckHRESULT(
         m_Device->GetDX12Device()->CreateComputePipelineState(
             &computePipelineStateDesc, IID_PPV_ARGS(&m_PipelineState)));
+    DX12Debug::Assert(m_PipelineState, "Failed to create Pipeline");
 }
 
 } // dx

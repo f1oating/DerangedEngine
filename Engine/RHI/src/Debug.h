@@ -18,6 +18,9 @@ public:
 
     static void Assert(bool condition, std::string message, std::source_location location = std::source_location::current());
 
+protected:
+    static void LogLocation(std::source_location location = std::source_location::current());
+
 };
 
 #endif //DERANGED_RHI_DEBUG_H

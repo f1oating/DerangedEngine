@@ -14,7 +14,7 @@ class DX12Debug : public Debug {
 public:
     static void LogHRESULT(HRESULT hr);
 
-    static bool CheckHRESULT(HRESULT hr);
+    static bool CheckHRESULT(HRESULT hr, std::source_location location = std::source_location::current());
 
 };
 

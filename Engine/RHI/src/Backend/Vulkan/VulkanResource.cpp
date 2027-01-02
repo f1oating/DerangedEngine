@@ -10,6 +10,8 @@ namespace vk {
 
 VulkanTexture::VulkanTexture(TextureDesc desc, VulkanDevice* device) :
     m_Device(device), m_Desc(desc) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     m_AspectFlags = ToVkImageAspectFlags(m_Desc.Format);
 
     CreateTexture();
@@ -110,6 +112,7 @@ void VulkanTexture::CreateTexture() {
     };
 
     VulkanDebug::CheckVkResult(vkCreateImage(m_Device->GetVkDevice(), &imageCreateInfo, nullptr, &m_Image));
+    VulkanDebug::Assert(m_Image, "Failed to create Texture");
 }
 
 void VulkanTexture::CreateMemory() {
@@ -124,11 +127,13 @@ void VulkanTexture::CreateMemory() {
     };
 
     VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &m_Memory));
+    VulkanDebug::Assert(m_Memory, "Failed to create Texture Memory");
 }
 
-VulkanTextureView::VulkanTextureView(TextureViewDesc desc, VulkanDevice* device) {
-    m_Device = device;
-    m_Desc = desc;
+VulkanTextureView::VulkanTextureView(TextureViewDesc desc, VulkanDevice* device) :
+    m_Device(device), m_Desc(desc) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+    VulkanDebug::Assert(desc.Tex, "Texture cannot be nullptr");
 
     VulkanTexture* vkTex = static_cast<VulkanTexture*>(m_Desc.Tex);
 
@@ -150,6 +155,7 @@ VulkanTextureView::VulkanTextureView(TextureViewDesc desc, VulkanDevice* device)
     };
 
     VulkanDebug::CheckVkResult(vkCreateImageView(m_Device->GetVkDevice(), &imageViewCreateInfo, nullptr, &m_View));
+    VulkanDebug::Assert(m_View, "Failed to create TextureView");
 }
 
 VulkanTextureView::~VulkanTextureView() {
@@ -160,6 +166,8 @@ VulkanTextureView::~VulkanTextureView() {
 
 VulkanBuffer::VulkanBuffer(BufferDesc desc, VulkanDevice* device) :
     m_Device(device), m_Desc(desc) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     CreateBuffer();
     CreateMemory();
 
@@ -192,6 +200,7 @@ void VulkanBuffer::CreateBuffer() {
     };
 
     VulkanDebug::CheckVkResult(vkCreateBuffer(m_Device->GetVkDevice(), &bufferCreateInfo, nullptr, &m_Buffer));
+    VulkanDebug::Assert(m_Buffer, "Failed to create Buffer");
 }
 
 void VulkanBuffer::CreateMemory() {
@@ -216,10 +225,13 @@ void VulkanBuffer::CreateMemory() {
     };
 
     VulkanDebug::CheckVkResult(vkAllocateMemory(m_Device->GetVkDevice(), &memoryAllocateInfo, nullptr, &m_Memory));
+    VulkanDebug::Assert(m_Memory, "Failed to create Memory for Texture");
 }
 
 VulkanSampler::VulkanSampler(SamplerDesc desc, VulkanDevice* device) :
     m_Device(device), m_Desc(desc) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     VkSamplerCreateInfo createInfo = {
         .sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO,
         .magFilter = ToVkFilter(m_Desc.Filtering),
@@ -240,6 +252,7 @@ VulkanSampler::VulkanSampler(SamplerDesc desc, VulkanDevice* device) :
     };
 
     VulkanDebug::CheckVkResult(vkCreateSampler(m_Device->GetVkDevice(), &createInfo, nullptr, &m_Sampler));
+    VulkanDebug::Assert(m_Sampler, "Failed to create Sampler");
 }
 
 VulkanSampler::~VulkanSampler() {

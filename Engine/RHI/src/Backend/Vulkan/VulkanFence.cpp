@@ -10,6 +10,8 @@ namespace vk {
 
 VulkanFence::VulkanFence(VulkanDevice* device) :
     m_Device(device) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     VkSemaphoreTypeCreateInfo typeCreateInfo = {
         .sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO,
         .semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE,
@@ -22,6 +24,7 @@ VulkanFence::VulkanFence(VulkanDevice* device) :
 
     VulkanDebug::CheckVkResult(
         vkCreateSemaphore(m_Device->GetVkDevice(), &semaphoreCreateInfo, nullptr, &m_TimelineSemaphore));
+    VulkanDebug::Assert(device, "Failed to create VkSemaphore");
 }
 
 VulkanFence::~VulkanFence() {

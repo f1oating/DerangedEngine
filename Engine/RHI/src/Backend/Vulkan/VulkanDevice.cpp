@@ -24,6 +24,7 @@ VulkanDevice::VulkanDevice(DeviceDesc desc) :
 
 VulkanDevice::~VulkanDevice() {
     VulkanDebug::CheckVkResult(vkDeviceWaitIdle(m_Device));
+
     delete m_Queue;
     m_RingBuffer.reset();
     DestroyLogicalDevice();
@@ -79,7 +80,7 @@ uint32_t VulkanDevice::FindMemoryTypeIndex(uint32_t memoryTypeBits, uint32_t pro
     VkPhysicalDeviceMemoryProperties physicalDeviceMemoryProperties;
     vkGetPhysicalDeviceMemoryProperties(m_PhysicalDevice, &physicalDeviceMemoryProperties);
 
-    uint32_t memoryTypeIndex = 0;
+    int memoryTypeIndex = -1;
     for (int i = 0; i < physicalDeviceMemoryProperties.memoryTypeCount; i++) {
         if (!(memoryTypeBits & ( 1U << i))) continue;
 
@@ -90,6 +91,7 @@ uint32_t VulkanDevice::FindMemoryTypeIndex(uint32_t memoryTypeBits, uint32_t pro
         memoryTypeIndex = i;
         break;
     }
+    VulkanDebug::Assert(memoryTypeIndex, "Failed to find memory type index");
 
     return memoryTypeIndex;
 }
@@ -135,6 +137,8 @@ void VulkanDevice::CreateInstance() {
     };
 
     VulkanDebug::CheckVkResult(vkCreateInstance(&createInfo, nullptr, &m_Instance));
+    VulkanDebug::Assert(m_Instance, "Failed to create VkInstance");
+
     volkLoadInstance(m_Instance);
 
     VulkanDebug::LogInstanceInfo(createInfo);
@@ -147,16 +151,19 @@ void VulkanDevice::PickPhysicalDevice() {
     physicalDevices.resize(deviceCount);
     VulkanDebug::CheckVkResult(vkEnumeratePhysicalDevices(m_Instance, &deviceCount, physicalDevices.data()));
 
+    bool found = false;
     for (uint32_t i = 0; i < deviceCount; i++) {
         VkPhysicalDeviceProperties props;
         vkGetPhysicalDeviceProperties(physicalDevices[i], &props);
 
         if (props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
             m_PhysicalDevice = physicalDevices[i];
+            found = true;
             VulkanDebug::LogPhysDeviceInfo(props);
             break;
         }
     }
+    VulkanDebug::Assert(found, "Failed to found suitable VkPhysicalDevice");
 }
 
 void VulkanDevice::FindQueueFamilyIndex() {
@@ -166,12 +173,15 @@ void VulkanDevice::FindQueueFamilyIndex() {
     queueFamilies.resize(familyCount);
     vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &familyCount, queueFamilies.data());
 
+    bool found = false;
     for (int i = 0; i < queueFamilies.size(); i++) {
         if (queueFamilies[i].queueFlags & VK_QUEUE_GRAPHICS_BIT) {
             m_QueueFamily = i;
+            found = true;
             break;
         }
     }
+    VulkanDebug::Assert(found, "Failed to found suitable queue family index");
 }
 
 void VulkanDevice::CreateLogicalDevice() {
@@ -216,6 +226,7 @@ void VulkanDevice::CreateLogicalDevice() {
     };
 
     VulkanDebug::CheckVkResult(vkCreateDevice(m_PhysicalDevice, &deviceInfo, nullptr, &m_Device));
+    VulkanDebug::Assert(m_Device, "Failed to create VkDevice");
 }
 
 void VulkanDevice::DestroyInstance() {

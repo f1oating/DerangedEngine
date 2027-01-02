@@ -11,6 +11,8 @@ namespace vk {
 
 VulkanCommandQueue::VulkanCommandQueue(uint32_t queueIndex, VulkanDevice* device) :
     m_Device(device), m_QueueIndex(queueIndex) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     vkGetDeviceQueue(m_Device->GetVkDevice(), m_QueueIndex, 0, &m_Queue);
     m_CommandBufferPool = std::make_unique<VulkanCommandBufferPool>(m_Device->GetVkDevice(), m_QueueIndex);
     m_DescriptorPool = std::make_unique<VulkanDescriptorPool>(m_Device->GetVkDevice());
@@ -35,16 +37,22 @@ void VulkanCommandQueue::WaitIdle() {
 }
 
 void VulkanCommandQueue::Wait(Fence* fence, uint64_t value) {
+    VulkanDebug::Assert(fence, "Fence cannot be nullptr");
+
     VulkanFence* vulkanFence = static_cast<VulkanFence*>(fence);
     AddWaitSemaphore(vulkanFence->GetVkSemaphore(), value);
 }
 
 void VulkanCommandQueue::Signal(Fence* fence, uint64_t value) {
+    VulkanDebug::Assert(fence, "Fence cannot be nullptr");
+
     VulkanFence* vulkanFence = static_cast<VulkanFence*>(fence);
     AddSignalSemaphore(vulkanFence->GetVkSemaphore(), value);
 }
 
 void VulkanCommandQueue::SetGraphicsPipelineState(PipelineState* graphicsPipelineState) {
+    VulkanDebug::Assert(graphicsPipelineState, "Pipeline cannot be nullptr");
+
     VulkanPipelineState* vkGraphicsPipelineState = static_cast<VulkanPipelineState*>(graphicsPipelineState);
 
     m_GraphicsPipeline = vkGraphicsPipelineState;
@@ -52,6 +60,8 @@ void VulkanCommandQueue::SetGraphicsPipelineState(PipelineState* graphicsPipelin
 }
 
 void VulkanCommandQueue::SetComputePipelineState(PipelineState* computePipelineState) {
+    VulkanDebug::Assert(computePipelineState, "Pipeline cannot be nullptr");
+
     VulkanPipelineState* vkComputePipelineState = static_cast<VulkanPipelineState*>(computePipelineState);
 
     m_ComputePipeline = vkComputePipelineState;
@@ -75,11 +85,14 @@ void VulkanCommandQueue::SetRenderTargets(std::vector<TextureView*> rtvs) {
 
     m_RTVs.resize(rtvs.size());
     for (int i = 0; i < m_RTVs.size(); i++) {
+        VulkanDebug::Assert(rtvs[i], "RTV cannot be nullptr");
         m_RTVs[i] = static_cast<VulkanTextureView*>(rtvs[i]);
     }
 }
 
 void VulkanCommandQueue::SetDepthStencil(TextureView* dsv) {
+    VulkanDebug::Assert(dsv, "DSV cannot be nullptr");
+
     if (m_InsideRendering) {
         EndRendering();
     }
@@ -98,16 +111,22 @@ void VulkanCommandQueue::ClearDepthStencil(float depth, uint8_t stencil) {
 }
 
 void VulkanCommandQueue::SetVertexBuffer(Buffer* buffer) {
+    VulkanDebug::Assert(buffer, "Buffer cannot be nullptr");
+
     m_VertexBuffer = static_cast<VulkanBuffer*>(buffer);
     m_VertexBufferBound = false;
 }
 
 void VulkanCommandQueue::SetIndexBuffer(Buffer* buffer) {
+    VulkanDebug::Assert(buffer, "Buffer cannot be nullptr");
+
     m_IndexBuffer = static_cast<VulkanBuffer*>(buffer);
     m_IndexBufferBound = false;
 }
 
 void VulkanCommandQueue::SetShaderResources(ShaderResourceBinding* shaderResources, bool graphics) {
+    VulkanDebug::Assert(shaderResources, "ShaderResources cannot be nullptr");
+
     VulkanShaderResourceBinding* vkShaderResources = static_cast<VulkanShaderResourceBinding*>(shaderResources);
 
     if (graphics) {
@@ -175,6 +194,8 @@ void VulkanCommandQueue::Barrier(uint32_t srcStage, uint32_t dstStage,
     std::vector<VkBufferMemoryBarrier> bufferBarriers;
 
     for (auto barrier : texBarriers) {
+        VulkanDebug::Assert(barrier.Tex, "Texture cannot be nullptr");
+
         VulkanTexture* vkTexture = static_cast<VulkanTexture*>(barrier.Tex);
         VkImageSubresourceRange range = {
             .aspectMask = vkTexture->GetVkAspectFlags(),
@@ -197,6 +218,8 @@ void VulkanCommandQueue::Barrier(uint32_t srcStage, uint32_t dstStage,
     }
 
     for (auto barrier : bufBarriers) {
+        VulkanDebug::Assert(barrier.Buf, "Buffer cannot be nullptr");
+
         VulkanBuffer* vkBuffer = static_cast<VulkanBuffer*>(barrier.Buf);
 
         VkBufferMemoryBarrier bufferBarrier = {
@@ -216,6 +239,8 @@ void VulkanCommandQueue::Barrier(uint32_t srcStage, uint32_t dstStage,
 }
 
 void VulkanCommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
+    VulkanDebug::Assert(dst, "Buffer cannot be nullptr");
+
     EndRendering();
 
     VulkanBuffer* vkDst = static_cast<VulkanBuffer*>(dst);
@@ -260,6 +285,8 @@ void VulkanCommandQueue::CopyToBuffer(Buffer* dst, uint64_t size, void* data) {
 }
 
 void  VulkanCommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubresourceLayers subresource) {
+    VulkanDebug::Assert(dst, "Texture cannot be nullptr");
+
     EndRendering();
 
     VulkanTexture* vkDst = static_cast<VulkanTexture*>(dst);
@@ -313,6 +340,9 @@ void  VulkanCommandQueue::CopyToTexture(Texture* dst, void* data, TextureSubreso
 }
 
 void VulkanCommandQueue::CopyToTexture(Texture* dst, Texture* src, TextureSubresourceLayers subresource) {
+    VulkanDebug::Assert(dst, "Texture cannot be nullptr");
+    VulkanDebug::Assert(src, "Texture cannot be nullptr");
+
     EndRendering();
 
     VulkanTexture* vkDst = static_cast<VulkanTexture*>(dst);

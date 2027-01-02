@@ -14,7 +14,7 @@ class VulkanDebug : public Debug {
 public:
     static void LogVkResult(VkResult result);
 
-    static bool CheckVkResult(VkResult result);
+    static bool CheckVkResult(VkResult result, std::source_location location = std::source_location::current());
 
     static void LogInstanceInfo(const VkInstanceCreateInfo& info);
     static void LogPhysDeviceInfo(const VkPhysicalDeviceProperties& props);

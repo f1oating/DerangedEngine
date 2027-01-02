@@ -1,0 +1,38 @@
+site_name: DerangedEngine
+repo_url: https://github.com/f1oating/DerangedEngine
+docs_dir: docs
+nav:
+  - index.md
+  - API:
+    - api/howtouse.md
+    - RHI:
+      - api/rhi/architecture.md
+      - CommandQueue:
+        - api/rhi/commandqueue/commandqueue.md
+      - Device:
+        - api/rhi/device/device.md
+      - Fence:
+        - api/rhi/fence/fence.md
+      - Pipeline:
+        - api/rhi/pipeline/pipeline.md
+      - Resources:
+        - api/rhi/resources/buffer.md
+        - api/rhi/resources/sampler.md
+        - api/rhi/resources/texture.md
+        - api/rhi/resources/textureview.md
+      - Swapchain:
+        - api/rhi/swapchain/swapchain.md
+  - Demo:
+    - demo/samples.md
+  - For Mainteiners:
+    - mainteiners/rules.md
+  - Quick Start:
+      - quickstart/overview.md
+theme:
+  name: material
+  logo: assets/logo.png
+  favicon: assets/favicon.png
+  palette:
+    scheme: slate
+extra:
+  generator: false

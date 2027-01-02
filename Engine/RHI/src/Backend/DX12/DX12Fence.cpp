@@ -10,9 +10,12 @@ namespace dx {
 
 DX12Fence::DX12Fence(DX12Device* device) :
     m_Device(device) {
+    DX12Debug::Assert(device, "Device cannot be nullptr");
+
     DX12Debug::CheckHRESULT(
         m_Device->GetDX12Device()->CreateFence(
             0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_Fence)));
+    DX12Debug::Assert(device, "Failed to create Fence");
 }
 
 DX12Fence::~DX12Fence() {

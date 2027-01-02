@@ -68,9 +68,10 @@ void VulkanDebug::LogVkResult(VkResult result) {
     }
 }
 
-bool VulkanDebug::CheckVkResult(VkResult result) {
+bool VulkanDebug::CheckVkResult(VkResult result, std::source_location location) {
     bool success = result == VK_SUCCESS;
     if (!success) {
+        LogLocation(location);
         LogVkResult(result);
     }
     return success;

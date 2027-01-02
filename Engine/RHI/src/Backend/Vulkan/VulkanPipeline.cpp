@@ -12,7 +12,7 @@ namespace vk {
 
 VulkanShaderResourceBinding::VulkanShaderResourceBinding(VulkanPipelineState* pipeline) :
     m_Pipeline(pipeline) {
-
+    VulkanDebug::Assert(pipeline, "Pipeline cannot be nullptr");
 }
 
 VulkanShaderResourceBinding::~VulkanShaderResourceBinding() {
@@ -20,6 +20,8 @@ VulkanShaderResourceBinding::~VulkanShaderResourceBinding() {
 }
 
 void VulkanShaderResourceBinding::Set(std::string name, Buffer* buffer) {
+    VulkanDebug::Assert(buffer, "Buffer cannot be nullptr");
+
     VulkanBuffer* vkBuffer = static_cast<VulkanBuffer*>(buffer);
 
     VkDescriptorBufferInfo bufferInfo = {
@@ -32,6 +34,8 @@ void VulkanShaderResourceBinding::Set(std::string name, Buffer* buffer) {
 }
 
 void VulkanShaderResourceBinding::Set(std::string name, TextureView* textureView) {
+    VulkanDebug::Assert(textureView, "TextureView cannot be nullptr");
+
     VulkanTextureView* vkTextureView = static_cast<VulkanTextureView*>(textureView);
 
     VkDescriptorImageInfo imageInfo = {
@@ -43,6 +47,7 @@ void VulkanShaderResourceBinding::Set(std::string name, TextureView* textureView
 }
 
 void VulkanShaderResourceBinding::Set(std::string name, Sampler* sampler) {
+    VulkanDebug::Assert(sampler, "Sampler cannot be nullptr");
     VulkanSampler* vkSampler = static_cast<VulkanSampler*>(sampler);
 
     VkDescriptorImageInfo imageInfo = {
@@ -54,6 +59,8 @@ void VulkanShaderResourceBinding::Set(std::string name, Sampler* sampler) {
 
 VulkanPipelineState::VulkanPipelineState(const GraphicsPipelineDesc& desc, VulkanDevice* device) :
     m_Device(device) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -86,6 +93,8 @@ VulkanPipelineState::VulkanPipelineState(const GraphicsPipelineDesc& desc, Vulka
 
 VulkanPipelineState::VulkanPipelineState(const ComputePipelineDesc& desc, VulkanDevice* device) :
     m_Device(device) {
+    VulkanDebug::Assert(device, "Device cannot be nullptr");
+
     for (auto& [name, resource] : m_PipelineResources) {
         resource.Usage = desc.ResourceLayout.DefaultUsage;
     }
@@ -186,8 +195,10 @@ void VulkanPipelineState::CreatePipelineLayout() {
         .setLayoutCount = (uint32_t)layouts.size(),
         .pSetLayouts = layouts.data()
     };
+
     VulkanDebug::CheckVkResult(
         vkCreatePipelineLayout(m_Device->GetVkDevice(), &pipelineLayoutCreateInfo, nullptr, &m_Layout));
+    VulkanDebug::Assert(m_Layout, "Failed to create PipelineLayout");
 }
 
 void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &desc) {
@@ -454,6 +465,7 @@ void VulkanPipelineState::CreateGraphicsPipeline(const GraphicsPipelineDesc &des
 
     VulkanDebug::CheckVkResult(vkCreateGraphicsPipelines(m_Device->GetVkDevice(), nullptr,
         1, &graphicsPipelineCreateInfo, nullptr, &m_Pipeline));
+    VulkanDebug::Assert(m_Pipeline, "Failed to create Pipeline");
 
     if (vertexShader) {
         vkDestroyShaderModule(m_Device->GetVkDevice(), vertexShader, nullptr);
@@ -502,6 +514,7 @@ void VulkanPipelineState::CreateComputePipeline(const ComputePipelineDesc& desc)
     VulkanDebug::CheckVkResult(
         vkCreateComputePipelines(m_Device->GetVkDevice(), nullptr,
             1, &computePipelineCreateInfo, nullptr, &m_Pipeline));
+    VulkanDebug::Assert(m_Pipeline, "Failed to create Pipeline");
 
     if (computeShader) {
         vkDestroyShaderModule(m_Device->GetVkDevice(), computeShader, nullptr);

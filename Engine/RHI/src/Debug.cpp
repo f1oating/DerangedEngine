@@ -23,10 +23,15 @@ void Debug::LogCritical(std::string message) {
 
 void Debug::Assert(bool condition, std::string message, std::source_location location) {
     if (!condition) {
-        LogError(std::format(
-            "File:[{0}], Func:[{1}], Line:[{2}] -> {3}",
-            location.file_name(), location.function_name(), location.line(), message
-        ));
+        LogLocation(location);
+        LogError(message);
         std::terminate();
     }
+}
+
+void Debug::LogLocation(std::source_location location) {
+    LogError(std::format(
+        "File:[{0}], Func:[{1}], Line:[{2}] ->",
+        location.file_name(), location.function_name(), location.line()
+    ));
 }
